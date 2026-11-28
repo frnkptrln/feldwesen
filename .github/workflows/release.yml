@@ -1,0 +1,53 @@
+name: Release the Mac edition
+on:
+  push:
+    branches: [main]
+    paths: [native/Info.plist]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: feldwesen-mac-release
+
+jobs:
+  package:
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-15
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Check the browser edition
+        run: |
+          python3 build.py
+          git diff --exit-code -- index.html
+          node tests/paired-cut.cjs
+          node tests/trails.cjs
+      - name: Package Apple Silicon app
+        run: |
+          ./native/build-app.sh
+          shasum -a 256 Feldwesen-Metal-Mac.zip > SHA256SUMS
+      - name: Publish this version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' native/Info.plist)
+          tag="v${version}"
+          metadata="$RUNNER_TEMP/feldwesen-release.json"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,assets,targetCommitish >"$metadata"; then
+            if jq -e '.isDraft' "$metadata" >/dev/null; then
+              jq -e --arg sha "$GITHUB_SHA" '.targetCommitish == $sha' "$metadata" >/dev/null
+              gh release upload "$tag" Feldwesen-Metal-Mac.zip SHA256SUMS --clobber --repo "$GITHUB_REPOSITORY"
+              gh release edit "$tag" --draft=false --repo "$GITHUB_REPOSITORY"
+            else
+              jq -e '([.assets[] | select(.size > 0) | .name]) as $names |
+                (["Feldwesen-Metal-Mac.zip", "SHA256SUMS"] - $names | length) == 0' "$metadata" >/dev/null
+            fi
+            exit 0
+          fi
+          gh release create "$tag" Feldwesen-Metal-Mac.zip SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Feldwesen $version" \
+            --notes 'Apple Silicon edition for macOS 13 or later. The ZIP includes the app, Swift and Metal sources, and the source launcher. The app is ad hoc signed and has no Apple notarization. SHA256SUMS contains the checksum.'
