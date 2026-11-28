@@ -401,6 +401,7 @@
   });
   reset(seedInput.value || '2761');
   syncSoundButton();
+  renderProjectionLabel();
   tryAutoplay();
   render();
   requestAnimationFrame(frame);
