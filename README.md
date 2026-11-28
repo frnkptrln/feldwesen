@@ -8,7 +8,7 @@ Cells leave chemical traces for others to follow. At a distance their paths look
 
 ## At the microscope
 
-The browser edition opens with 8,500 founders from eight lineages and advances 96 steps before the first view. The controls are in German. Scroll over a point to zoom in, drag the magnified view to pan, or click a cell and choose **Wesen folgen** to follow it. **Klang** turns on a score driven by the colony. Fluorescence shows sampled movements and chemical gradients. The cell outlines and inclusions are part of the rendering.
+The browser edition opens with 8,500 founders from eight lineages and advances 96 steps before the first view. The controls are in German. Scroll over a point to zoom in, drag the magnified view to pan, or click a cell and choose **Wesen folgen** to follow it. The colony’s score starts when the browser allows audio. If a gesture is needed, click or tap the colony or choose **Ton einschalten**. Choose **Stummschalten** for silence. Fluorescence shows sampled movements and chemical gradients. The cell outlines and inclusions are part of the rendering.
 
 To compare two possible futures, choose **Schnittversuch starten** and click a populated area. The simulation copies the world and removes the same cells from both dishes. One keeps the chemical traces inside the cut and the other loses them. The graph counts the cells that return to the opening in each dish.
 
