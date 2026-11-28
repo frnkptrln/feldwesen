@@ -4,7 +4,11 @@
   const num = new Intl.NumberFormat('de-DE');
   const firstCanvas = el('culture'), secondCanvas = el('copy');
   const viewA = new CultureView(firstCanvas), viewB = new CultureView(secondCanvas);
-  const audio = new CultureSound();
+  const soundButton = el('sound');
+  const audioSupported = Boolean(window.AudioContext || window.webkitAudioContext);
+  const audio = new CultureSound(syncSoundButton, () => hint('Ton konnte nicht starten. Versuche es mit „Ton einschalten“.'));
+  let muted = false;
+  try { muted = localStorage.getItem('feldwesen.sound') === 'off'; } catch {}
   const seedInput = el('seed');
   const levels = [1, 1.5, 2.2, 3.3, 5, 7.5, 10, 12];
   const speeds = [1, 2, 4, 0.5];
@@ -136,7 +140,8 @@
     w = new World(seedFrom(selectedSeed));
     for (let i=0;i<96;i++) w.step();
     paused = false;
-    audio.setPaused(false);
+    audio.setPaused(document.hidden);
+    audio.update(w);
     credit = 0;
     exitPair();
     updateStats();
@@ -173,7 +178,7 @@
     paused = value;
     if(outcome)recordCounts();
     credit = 0;
-    audio.setPaused(paused);
+    audio.setPaused(paused || document.hidden);
     syncControls();
     hint();
     changed = true;
@@ -260,6 +265,7 @@
       if(!drag || drag.id!==e.pointerId)return;
       const moved=drag.moved; drag=null;
       if(moved)return;
+      if (!muted && !paused && !document.hidden && !audio.enabled) audio.start(true);
       const pt=view.toWorld(e.clientX,e.clientY);
       if(!pt)return;
       if(!tool)showIndividual(view===viewA?w:copy,view,pt);
@@ -287,17 +293,24 @@
   el('speed').onclick=()=>{speed=speeds[(speeds.indexOf(speed)+1)%speeds.length];syncControls();};
   el('zoomIn').onclick=()=>zoomTo(zoomIndex+1);
   el('zoomOut').onclick=()=>zoomTo(zoomIndex-1);
-  el('sound').onclick=async()=>{
-    const button=el('sound');
-    button.disabled=true;
+  function syncSoundButton() {
+    soundButton.disabled = !audioSupported;
+    soundButton.dataset.action = audio.enabled ? 'mute' : 'enable';
+    setText('soundText', audioSupported ? (audio.enabled ? 'Stummschalten' : 'Ton einschalten') : 'Ton nicht verfügbar');
+  }
+
+  function tryAutoplay() {
+    if (!muted && !paused && !document.hidden && !audio.context) audio.start(false);
+  }
+
+  soundButton.onclick = () => {
+    muted = audio.enabled;
     try {
-      await audio.setEnabled(!audio.enabled);
-      audio.setPaused(paused);
-      button.setAttribute('aria-pressed',String(audio.enabled));
-      setText('soundText',audio.enabled?'Klang an':'Klang aus');
-    } catch {
-      hint('Audio ist in diesem Browser gerade nicht verfügbar.');
-    } finally { button.disabled=false; }
+      if (muted) localStorage.setItem('feldwesen.sound', 'off');
+      else localStorage.removeItem('feldwesen.sound');
+    } catch {}
+    if (muted) audio.stop();
+    else audio.start(true);
   };
   function setProjection(on) {
     viewer.classList.toggle('projecting',on);
@@ -354,8 +367,10 @@
     requestAnimationFrame(frame);
   }
   new ResizeObserver(()=>{changed=true;if(outcome)plot();}).observe(el('stage'));
-  document.addEventListener('visibilitychange',()=>{credit=0;lastStamp=0;audio.setPaused(paused || document.hidden);});
+  document.addEventListener('visibilitychange',()=>{credit=0;lastStamp=0;audio.setPaused(paused || document.hidden);tryAutoplay();});
   reset(seedInput.value || '2761');
+  syncSoundButton();
+  tryAutoplay();
   render();
   requestAnimationFrame(frame);
 })();

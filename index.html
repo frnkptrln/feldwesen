@@ -44,9 +44,9 @@ h1 { font-weight:590; font-size:clamp(36px,4.1vw,66px); letter-spacing:-.084em; 
 .button.subtle { background:transparent; }
 .button.subtle:hover { background:#282d24; }
 .button[aria-pressed="true"]:not(.transport) { background:#343d25; color:var(--lime); border-color:#67764d; }
-.sound-icon .waves { display:none; }
-#sound[aria-pressed="true"] .mute { display:none; }
-#sound[aria-pressed="true"] .waves { display:block; }
+.sound-icon .mute { display:none; }
+#sound[data-action="mute"] .waves { display:none; }
+#sound[data-action="mute"] .mute { display:block; }
 .workspace { display:grid; grid-template-columns:minmax(0,1fr) clamp(265px,21vw,335px); gap:16px; align-items:start; }
 .viewer { position:relative; min-width:0; border:1px solid var(--edge); border-radius:13px; overflow:hidden; background:var(--panel); }
 .viewer-head { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:55px; padding:9px 15px; }
@@ -163,7 +163,7 @@ body:has(.projecting){overflow:hidden}
     <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M7.7 32.5c-3.7-4 .6-10.2 4.9-13.7 3.8-3 6.4-3.5 8.7-8.2 1.8-3.9 5.5-6.7 10.1-5.2 5.7 1.9 8 8.8 5.1 15.5-2.4 5.5-4.9 5.9-8.5 9.5-3.2 3.2-5 6.4-10.1 6.8-3.8.3-7.7-1.7-10.2-4.7Z" stroke-width="1.5"/><path d="M12 29c-1.8-2.9.6-6.5 3.8-8.5 3-1.8 6.4-3.7 7.6-7.2 1-3.1 3.4-4.9 6.4-3.5 3.6 1.8 4.6 6.6 2.4 10.1-1.9 2.9-5.2 3.5-7.7 6.3-2.6 2.9-3.6 5.4-7.2 5.3-2.1 0-4.1-1-5.3-2.5Z" stroke-width="1.4"/><circle cx="17.8" cy="25.9" r="2.4" fill="currentColor" stroke="none"/><circle cx="28.4" cy="15.7" r="2" fill="currentColor" stroke="none"/></svg></div>
     <div><h1>Feldwesen</h1><p class="subtitle">Ein lebender Atlas neuronaler Kolonien</p></div>
   </div>
-  <button id="sound" type="button" class="button subtle" aria-pressed="false" title="Klang der Kultur ein- oder ausschalten"><svg class="sound-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2 8h3l4-3v10l-4-3H2z"/><path class="mute" d="m13 8 4 4m0-4-4 4"/><path class="waves" d="M12 7q3 3 0 6m3-9q6 6 0 12"/></svg><span id="soundText">Klang aus</span></button>
+  <button id="sound" type="button" class="button subtle"><svg class="sound-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2 8h3l4-3v10l-4-3H2z"/><path class="mute" d="m13 8 4 4m0-4-4 4"/><path class="waves" d="M12 7q3 3 0 6m3-9q6 6 0 12"/></svg><span id="soundText">Ton einschalten</span></button>
 </header>
 <main class="workspace">
   <div class="optics">
@@ -1016,8 +1016,10 @@ class CultureView {
 </script>
 <script>
 class CultureSound {
-  constructor() {
-    this.enabled = false;
+  constructor(onChange = () => {}, onError = () => {}) {
+    this.context = null;
+    this.onChange = onChange;
+    this.onError = onError;
     this.paused = false;
     this.rig = null;
     this.world = null;
@@ -1034,36 +1036,64 @@ class CultureSound {
     this.beat = 0;
   }
 
-  async setEnabled(on) {
-    on = Boolean(on);
-    if (on === this.enabled) return this.enabled;
-    if (!on) {
-      this.enabled = false;
-      this._release(this.rig);
-      return false;
-    }
+  get enabled() {
+    return this.rig !== null && this.context?.state === 'running';
+  }
+
+  start(fromGesture) {
     const Audio = window.AudioContext || window.webkitAudioContext;
-    if (!Audio) throw new Error('Dieser Browser unterstützt die Klangwiedergabe nicht.');
-    const ctx = new Audio();
-    let rig;
+    if (!Audio) return;
+    let ctx = this.context;
     try {
-      rig = this._build(ctx);
-      this.rig = rig;
-      this.enabled = true;
-      // resume() must be invoked on the original click's call stack.
-      if (ctx.state !== 'running') await ctx.resume();
-      if (this.rig !== rig) return this.enabled;
-      if (this.world) this._sample(this.world);
-      this.setPaused(this.paused);
-      rig.timer = window.setInterval(() => this._schedule(rig), 55);
-      this._schedule(rig);
-      return true;
-    } catch (err) {
-      if (this.rig === rig) this.enabled = false;
-      if (rig) this._release(rig);
-      else if (ctx.state !== 'closed') ctx.close().catch(() => {});
-      throw err;
+      if (!ctx) {
+        ctx = new Audio();
+        this.context = ctx;
+        ctx.onstatechange = () => this._syncContext(ctx);
+      }
+      this._syncContext(ctx);
+      // A permitted context starts on creation. A restricted one may keep
+      // resume() pending until a gesture; the button must remain usable.
+      if (fromGesture && this.context === ctx && ctx.state !== 'running') {
+        ctx.resume().then(() => this._syncContext(ctx), () => {
+          if (this.context === ctx && !this.enabled) this.onError();
+        });
+      }
+    } catch {
+      if (this.context === ctx) this.stop();
+      this.onError();
     }
+  }
+
+  _syncContext(ctx) {
+    if (this.context !== ctx) return;
+    if (ctx.state === 'closed') {
+      this.stop();
+      return;
+    }
+    if (ctx.state === 'running' && !this.rig) {
+      try {
+        this.rig = this._build(ctx);
+        if (this.world) this._sample(this.world);
+        this.setPaused(this.paused);
+        const rig = this.rig;
+        rig.timer = window.setInterval(() => this._schedule(rig), 55);
+        this._schedule(rig);
+      } catch {
+        this.stop();
+        this.onError();
+        return;
+      }
+    }
+    this.onChange();
+  }
+
+  stop() {
+    const ctx = this.context;
+    this.context = null;
+    if (ctx) ctx.onstatechange = null;
+    if (this.rig) this._release(this.rig);
+    else if (ctx && ctx.state !== 'closed') ctx.close().catch(() => {});
+    this.onChange();
   }
 
   _build(ctx) {
@@ -1266,7 +1296,11 @@ class CultureSound {
   const num = new Intl.NumberFormat('de-DE');
   const firstCanvas = el('culture'), secondCanvas = el('copy');
   const viewA = new CultureView(firstCanvas), viewB = new CultureView(secondCanvas);
-  const audio = new CultureSound();
+  const soundButton = el('sound');
+  const audioSupported = Boolean(window.AudioContext || window.webkitAudioContext);
+  const audio = new CultureSound(syncSoundButton, () => hint('Ton konnte nicht starten. Versuche es mit „Ton einschalten“.'));
+  let muted = false;
+  try { muted = localStorage.getItem('feldwesen.sound') === 'off'; } catch {}
   const seedInput = el('seed');
   const levels = [1, 1.5, 2.2, 3.3, 5, 7.5, 10, 12];
   const speeds = [1, 2, 4, 0.5];
@@ -1398,7 +1432,8 @@ class CultureSound {
     w = new World(seedFrom(selectedSeed));
     for (let i=0;i<96;i++) w.step();
     paused = false;
-    audio.setPaused(false);
+    audio.setPaused(document.hidden);
+    audio.update(w);
     credit = 0;
     exitPair();
     updateStats();
@@ -1435,7 +1470,7 @@ class CultureSound {
     paused = value;
     if(outcome)recordCounts();
     credit = 0;
-    audio.setPaused(paused);
+    audio.setPaused(paused || document.hidden);
     syncControls();
     hint();
     changed = true;
@@ -1522,6 +1557,7 @@ class CultureSound {
       if(!drag || drag.id!==e.pointerId)return;
       const moved=drag.moved; drag=null;
       if(moved)return;
+      if (!muted && !paused && !document.hidden && !audio.enabled) audio.start(true);
       const pt=view.toWorld(e.clientX,e.clientY);
       if(!pt)return;
       if(!tool)showIndividual(view===viewA?w:copy,view,pt);
@@ -1549,17 +1585,24 @@ class CultureSound {
   el('speed').onclick=()=>{speed=speeds[(speeds.indexOf(speed)+1)%speeds.length];syncControls();};
   el('zoomIn').onclick=()=>zoomTo(zoomIndex+1);
   el('zoomOut').onclick=()=>zoomTo(zoomIndex-1);
-  el('sound').onclick=async()=>{
-    const button=el('sound');
-    button.disabled=true;
+  function syncSoundButton() {
+    soundButton.disabled = !audioSupported;
+    soundButton.dataset.action = audio.enabled ? 'mute' : 'enable';
+    setText('soundText', audioSupported ? (audio.enabled ? 'Stummschalten' : 'Ton einschalten') : 'Ton nicht verfügbar');
+  }
+
+  function tryAutoplay() {
+    if (!muted && !paused && !document.hidden && !audio.context) audio.start(false);
+  }
+
+  soundButton.onclick = () => {
+    muted = audio.enabled;
     try {
-      await audio.setEnabled(!audio.enabled);
-      audio.setPaused(paused);
-      button.setAttribute('aria-pressed',String(audio.enabled));
-      setText('soundText',audio.enabled?'Klang an':'Klang aus');
-    } catch {
-      hint('Audio ist in diesem Browser gerade nicht verfügbar.');
-    } finally { button.disabled=false; }
+      if (muted) localStorage.setItem('feldwesen.sound', 'off');
+      else localStorage.removeItem('feldwesen.sound');
+    } catch {}
+    if (muted) audio.stop();
+    else audio.start(true);
   };
   function setProjection(on) {
     viewer.classList.toggle('projecting',on);
@@ -1616,8 +1659,10 @@ class CultureSound {
     requestAnimationFrame(frame);
   }
   new ResizeObserver(()=>{changed=true;if(outcome)plot();}).observe(el('stage'));
-  document.addEventListener('visibilitychange',()=>{credit=0;lastStamp=0;audio.setPaused(paused || document.hidden);});
+  document.addEventListener('visibilitychange',()=>{credit=0;lastStamp=0;audio.setPaused(paused || document.hidden);tryAutoplay();});
   reset(seedInput.value || '2761');
+  syncSoundButton();
+  tryAutoplay();
   render();
   requestAnimationFrame(frame);
 })();
