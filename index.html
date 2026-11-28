@@ -1,0 +1,1627 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#121511">
+<title>Feldwesen · Atlas neuronaler Kolonien</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #111410;
+  --panel: #191c18;
+  --edge: #343a30;
+  --fine: #2c3128;
+  --ink: #f0f2e9;
+  --muted: #b5bcae;
+  --quiet: #a0a996;
+  --lime: #dcf980;
+  --lilac: #caacff;
+  --sans: Geist, Inter, "Helvetica Neue", Arial, sans-serif;
+  --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-family: var(--sans);
+}
+* { box-sizing: border-box; }
+body { min-height: 100vh; margin: 0; color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased; }
+button, input { font: inherit; }
+button { cursor: pointer; }
+button, input, summary { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, input:focus-visible, summary:focus-visible, canvas:focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }
+button:disabled { opacity: .45; cursor: default; }
+[hidden] { display: none !important; }
+svg { display: block; }
+button svg { width: 15px; height: 15px; flex: 0 0 15px; }
+.frame { max-width: 1690px; margin: 0 auto; padding: 0 clamp(16px,3.1vw,52px) 24px; }
+.masthead { display:flex; align-items:center; justify-content:space-between; gap:20px; padding: clamp(19px,3.2vh,34px) 0 clamp(20px,3.1vh,34px); }
+.brand { display:flex; align-items:center; gap:16px; }
+.brand-mark { width:58px; height:58px; border-radius:15px; background:var(--lime); color:#202617; display:grid; place-items:center; }
+.brand-mark svg {width:43px; height:43px;}
+h1,h2,p { margin:0; }
+h1 { font-weight:590; font-size:clamp(36px,4.1vw,66px); letter-spacing:-.084em; line-height:.95; }
+.subtitle { font-size:clamp(13px,1.05vw,16px); color:var(--muted); margin-top:9px; letter-spacing:.005em; }
+.button { display:inline-flex; align-items:center; justify-content:center; gap:8px; white-space:nowrap; padding:8px 12px; min-height:35px; background:var(--panel); border:1px solid var(--edge); border-radius:6px; color:var(--ink); font-size:13px; font-weight:520; transition:background .13s,border-color .13s; }
+.button:not(:disabled):hover { border-color:#69725f; background:#30362c; }
+.button.subtle { background:transparent; }
+.button.subtle:hover { background:#282d24; }
+.button[aria-pressed="true"]:not(.transport) { background:#343d25; color:var(--lime); border-color:#67764d; }
+.sound-icon .waves { display:none; }
+#sound[aria-pressed="true"] .mute { display:none; }
+#sound[aria-pressed="true"] .waves { display:block; }
+.workspace { display:grid; grid-template-columns:minmax(0,1fr) clamp(265px,21vw,335px); gap:16px; align-items:start; }
+.viewer { position:relative; min-width:0; border:1px solid var(--edge); border-radius:13px; overflow:hidden; background:var(--panel); }
+.viewer-head { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:55px; padding:9px 15px; }
+.viewer-title, .section-head { display:flex; align-items:center; gap:8px; font-weight:570; letter-spacing:-.035em; }
+.viewer-title { font-size:18px; }
+.viewer-title svg { color:var(--lime); }
+.modes { display:flex; flex-wrap:wrap; align-items:center; gap:2px; padding:3px; background:#11140f; border:1px solid #30362b; border-radius:7px; }
+.modes button { border:0; box-shadow:none; font-size:12px; font-weight:550; padding:5px 9px; min-height:26px; color:var(--muted); background:transparent; border-radius:4px; }
+.modes button:hover { color:var(--ink); }
+.modes button[aria-pressed="true"] { background:#353b30; color:var(--ink); box-shadow:0 1px 4px #0003; }
+#stage { position:relative; display:grid; grid-template-columns:minmax(0,1fr); background:#060909; border-block:1px solid var(--edge); }
+.lens { position:relative; isolation:isolate; min-width:0; overflow:hidden; background:#040706; }
+.lens canvas { display:block; width:100%; height:auto; aspect-ratio:420/250; max-height:min(69vh,820px); touch-action:manipulation; }
+#stage:has(#zoomOut:not(:disabled)) canvas { touch-action:none; cursor:grab; }
+#stage:has(#zoomOut:not(:disabled)) canvas:active { cursor:grabbing; }
+#stage[data-tool="cut"] canvas,#stage[data-tool="feed"] canvas { cursor:crosshair; }
+.lens-b { display:none; }
+#stage.paired { grid-template-columns:repeat(2,minmax(0,1fr)); gap:1px; background:var(--edge); }
+#stage.paired .lens-b { display:block; }
+#stage.paired canvas { aspect-ratio:1.25; }
+.slide-tag { position:absolute; left:13px; top:13px; z-index:2; display:inline-flex; gap:7px; align-items:center; padding:5px 8px; color:#e8ecdf; background:#0a0d0be8; border:1px solid #3e4939; border-radius:4px; font:10px/1.2 var(--mono); pointer-events:none; }
+.slide-tag::before { content:""; height:5px; width:5px; flex:none; background:#abb89e; border-radius:100%; }
+.lens-a .pair-name { display:none; }
+.paired .lens-a .pair-name { display:inline; }
+.paired .lens-a .solo-name { display:none; }
+.paired .lens-a .slide-tag::before { background:var(--lime); }
+.lens-b .slide-tag::before { background:var(--lilac); }
+.zoom { position:absolute; z-index:3; bottom:10px; right:10px; display:flex; align-items:center; height:29px; border-radius:5px; overflow:hidden; border:1px solid #48513f; background:#10140fed; color:var(--ink); }
+.zoom button { padding:0; width:28px; height:27px; color:var(--ink); border:0; background:transparent; font:17px var(--mono); }
+.zoom button:not(:disabled):hover { background:#39452d; }
+#zoomText { text-align:center; min-width:26px; color:var(--muted); font:10px var(--mono); }
+.canvas-state { display:flex; align-items:center; gap:11px; min-height:50px; padding:8px 15px; }
+.live { display:inline-flex; flex-shrink:0; align-items:center; gap:6px; color:var(--lime); font:11px var(--mono); }
+.live::before { content:""; width:6px; height:6px; border-radius:50%; background:currentColor; box-shadow:0 0 8px #dafa8150; }
+body:has(#pause[aria-pressed="true"]) .live { color:var(--muted); }
+.tick-label { border-left:1px solid var(--edge); padding-left:11px; color:var(--quiet); font:11px var(--mono); white-space:nowrap; }
+#tick { color:var(--muted); font-variant-numeric:tabular-nums; }
+.transport-group { margin-left:auto; display:flex; gap:5px; }
+.transport { min-height:31px; padding:6px 9px; font-size:12px; border-radius:5px; background:#242920; }
+.pause-icon { width:10px; height:10px; position:relative; }
+.pause-icon::before,.pause-icon::after { content:""; position:absolute; background:currentColor; width:3px; height:10px; top:0; left:1px; }
+.pause-icon::after { left:6px; }
+#pause[aria-pressed="true"] .pause-icon::before { height:0; width:0; left:1px; top:0; background:none; border:5px solid transparent; border-right:0; border-left:8px solid currentColor; }
+#pause[aria-pressed="true"] .pause-icon::after { display:none; }
+#speed { min-width:50px; font-family:var(--mono); }
+.hint { color:var(--muted); font-size:13px; line-height:1.55; min-height:23px; padding:10px 3px 0; }
+.rail { display:flex; flex-direction:column; gap:11px; }
+.module { background:var(--panel); border:1px solid var(--edge); border-radius:12px; padding:16px; }
+.section-head { font-size:17px; line-height:1.2; margin-bottom:13px; }
+.section-head svg { width:17px; height:17px; color:var(--muted); flex:none; }
+.big-stat .value { display:block; font:520 clamp(35px,3.1vw,52px)/1 var(--sans); font-variant-numeric:tabular-nums; letter-spacing:-.075em; }
+.for-pair {display:none;} body:has(#stage.paired) .for-pair {display:inline;}
+.big-stat .caption { display:block; margin-top:4px; font-size:12px; color:var(--muted); }
+dl { margin: 12px 0 0; display:grid; grid-template-columns:minmax(95px,1fr) auto; gap:7px 10px; border-top:1px solid var(--fine); padding-top:12px; font-size:12px; }
+dt { color:var(--muted); }
+dd { margin:0; color:var(--ink); font:12px var(--mono); font-variant-numeric:tabular-nums; }
+.module p { color:var(--muted); font-size:13px; line-height:1.45; }
+.module .section-head + p { margin-top:-4px; }
+.experiment .primary { width:100%; justify-content:center; border-color:var(--lime); color:#202619; background:var(--lime); font-weight:650; margin-top:13px; }
+.experiment .primary:not(:disabled):hover { background:#e7ffa3; border-color:#e7ffa3; }
+.experiment .primary[aria-pressed="true"] { background:#40512d; border-color:#9fb86c; color:var(--lime); }
+#cut::before { content:""; display:block; width:12px; height:12px; border:1px dashed currentColor; border-radius:50%; }
+#feed { width:100%; margin-top:7px; }
+#results { margin-top:13px; border-top:1px solid var(--fine); padding-top:11px; }
+.results-head { display:flex; justify-content:space-between; align-items:baseline; gap:6px; color:var(--muted); font-size:12px; margin-bottom:8px; }
+#elapsed { font-family:var(--mono); }
+#plot { display:block; width:100%; height:55px; background:#11150f; border-radius:4px; }
+.readouts { margin:8px 0; display:flex; justify-content:space-between; flex-wrap:wrap; gap:5px; font-size:11px; }
+.readouts span { display:inline-flex; align-items:center; gap:4px; color:var(--muted); }
+.readouts span::before { content:""; width:6px; height:6px; border-radius:2px; background:var(--lime); }
+.readouts span:nth-child(2)::before { background:var(--lilac); }
+.readouts b { font:11px var(--mono); color:var(--ink); }
+#exit { width:100%; }
+.seed-form { display:flex; gap:6px; margin-top:6px; }
+.seed-form input { min-width:0; width:100%; height:34px; border-radius:5px; border:1px solid var(--edge); background:#11140f; padding:0 8px; color:var(--ink); font:13px var(--mono); }
+.seed-form .button { min-height:34px; height:34px; }
+#random { width:34px; flex-shrink:0; padding:0; }
+.seed-label { font-size:12px; color:var(--muted); }
+details { margin-top:14px; border-top:1px solid var(--edge); }
+summary { font-size:13px; padding:13px 0 0; color:var(--muted); cursor:pointer; width:fit-content; }
+details p { max-width:76ch; font-size:13px; line-height:1.6; margin:8px 0; color:var(--muted); }
+@media (min-width:1380px) { .workspace { gap:20px; } .module { padding:19px; } .rail { gap:13px; } .viewer-head { min-height:61px; } }
+@media (max-width:910px) { .frame { padding-inline:14px; } .workspace { grid-template-columns:minmax(0,1fr) 247px; gap:10px; } .viewer-head { padding:8px 10px; gap:6px; } .modes button { padding:5px 6px; } .module { padding:13px; } .viewer-title { font-size:16px; } .rail {gap:9px;} }
+@media (max-width:730px) { .workspace { grid-template-columns:1fr; gap:10px; } .rail { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; } .rail .seed-module { grid-column:1/-1; } .seed-form { max-width:520px; } .brand {gap:11px;} .brand-mark {width:49px;height:49px;border-radius:12px;} .brand-mark svg {width:37px;height:37px;} .masthead {padding:20px 0;} .slide-tag {left:8px;top:8px;} }
+@media (max-width:500px) { .frame { padding:0 9px 18px; } .masthead {gap:6px;}.brand {gap:9px;}.brand-mark {width:41px;height:41px;border-radius:10px;} .brand-mark svg {width:32px;height:32px;} h1 { font-size:36px; } .subtitle {font-size:11px;margin-top:5px;} #sound {font-size:11px;min-height:31px;padding:6px 8px;gap:5px;} .viewer-title { font-size:15px; gap:5px; } .viewer-title svg { width:15px; } .viewer-head { min-height:46px; padding:6px 7px; } .modes {padding:2px;gap:0;} .modes button {font-size:11px;min-height:25px;padding:5px 6px;} .canvas-state {min-height:44px;padding:5px 8px;gap:6px;} .tick-label {padding-left:6px;font-size:10px;} .transport {padding:5px 6px;font-size:11px;gap:5px;} #speed {min-width:42px;} .module {padding:12px;} .hint {font-size:12px;} .rail {gap:7px;} .section-head {font-size:15px;} .module p {font-size:12px;} .rail .experiment {grid-column:1/-1;grid-row:1;} .rail .seed-module {grid-column:auto;} .seed-form {flex-wrap:wrap;} .seed-form input {flex:1 1 100%;} .readouts {justify-content:flex-start;gap:13px;} .slide-tag {font-size:9px;} #stage.paired {grid-template-columns:1fr;} #stage.paired canvas {aspect-ratio:2.1;} }
+@media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
+
+.specimen {display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:12px;margin:10px 0 0;padding:12px 15px;border:1px solid var(--edge);border-radius:8px;background:var(--panel)}
+.specimen[hidden]{display:none}.specimen h3{font-size:15px;font-weight:600;margin:0 0 4px}.specimen p{font-size:12px;line-height:1.5;color:var(--muted);margin:0}.specimen figure{margin:0;display:flex;align-items:center;gap:8px}.specimen figcaption{font:11px/1.4 var(--mono);color:var(--muted)}.specimen canvas{width:107px;height:36px;image-rendering:pixelated}.specimen .button{padding:3px 8px;min-height:28px;font-size:16px}
+@media(max-width:600px){.specimen{grid-template-columns:1fr auto}.specimen figure{grid-row:2;grid-column:1/-1}.specimen .button{grid-column:2;grid-row:1;align-self:start}}
+@media(max-width:540px) {
+  .viewer-head { flex-wrap:wrap; justify-content:flex-start }
+  .viewer-title { flex:1 }
+  .modes { max-width:100% }
+}
+@media(max-width:380px) { .viewer-head .modes { flex-basis:100%; } }
+
+.specimen .follow{margin-top:7px;font-size:11px;min-height:25px;padding:3px 8px}
+.viewer.projecting{position:fixed;inset:0;z-index:20;border:0;border-radius:0;display:flex;flex-direction:column;background:#060909}
+.viewer.projecting .viewer-head{display:none}
+.viewer.projecting #stage{flex:1;min-height:0;display:grid}
+.viewer.projecting .lens{height:100%}
+.viewer.projecting #stage canvas{width:100%;height:100%;aspect-ratio:auto;max-height:none}
+.viewer.projecting .canvas-state{background:#0b100d;flex-shrink:0;min-height:38px}
+.viewer.projecting .slide-tag{opacity:.8}
+body:has(.projecting){overflow:hidden}
+@media(max-width:730px){#stage.paired .lens{min-height:0}}
+</style>
+</head>
+<body>
+<div class="frame">
+<header class="masthead">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M7.7 32.5c-3.7-4 .6-10.2 4.9-13.7 3.8-3 6.4-3.5 8.7-8.2 1.8-3.9 5.5-6.7 10.1-5.2 5.7 1.9 8 8.8 5.1 15.5-2.4 5.5-4.9 5.9-8.5 9.5-3.2 3.2-5 6.4-10.1 6.8-3.8.3-7.7-1.7-10.2-4.7Z" stroke-width="1.5"/><path d="M12 29c-1.8-2.9.6-6.5 3.8-8.5 3-1.8 6.4-3.7 7.6-7.2 1-3.1 3.4-4.9 6.4-3.5 3.6 1.8 4.6 6.6 2.4 10.1-1.9 2.9-5.2 3.5-7.7 6.3-2.6 2.9-3.6 5.4-7.2 5.3-2.1 0-4.1-1-5.3-2.5Z" stroke-width="1.4"/><circle cx="17.8" cy="25.9" r="2.4" fill="currentColor" stroke="none"/><circle cx="28.4" cy="15.7" r="2" fill="currentColor" stroke="none"/></svg></div>
+    <div><h1>Feldwesen</h1><p class="subtitle">Ein lebender Atlas neuronaler Kolonien</p></div>
+  </div>
+  <button id="sound" type="button" class="button subtle" aria-pressed="false" title="Klang der Kultur ein- oder ausschalten"><svg class="sound-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2 8h3l4-3v10l-4-3H2z"/><path class="mute" d="m13 8 4 4m0-4-4 4"/><path class="waves" d="M12 7q3 3 0 6m3-9q6 6 0 12"/></svg><span id="soundText">Klang aus</span></button>
+</header>
+<main class="workspace">
+  <div class="optics">
+    <section class="viewer" aria-label="Lebende Kultur">
+      <div class="viewer-head">
+        <h2 class="viewer-title"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M2 7V3h4m8 0h4v4M2 13v4h4m8 0h4v-4"/><circle cx="10" cy="10" r="3.7"/><circle cx="10" cy="10" r="1" fill="currentColor" stroke="none"/></svg>Mikroskop</h2>
+        <div class="modes" role="group" aria-label="Ansicht"><button type="button" data-mode="fluor" aria-pressed="true">Fluoreszenz</button><button type="button" data-mode="culture" aria-pressed="false">Kultur</button><button type="button" data-mode="signals" aria-pressed="false">Signalspuren</button><button type="button" data-mode="energy" aria-pressed="false">Nahrung</button></div>
+      </div>
+      <div id="stage">
+        <div class="lens lens-a"><canvas id="culture" aria-label="Simulation der neuronalen Kolonie"></canvas><span id="labelA" class="slide-tag"><span class="solo-name">Lebendkultur</span><span class="pair-name">A · Spur erhalten</span></span></div>
+        <div class="lens lens-b"><canvas id="copy" aria-label="Vergleichskultur mit gelöschten Signalspuren"></canvas><span id="labelB" class="slide-tag">B · Spur gelöscht</span></div>
+        <div class="zoom" role="group" aria-label="Vergrößerung"><button id="zoomOut" type="button" aria-label="Herauszoomen" title="Herauszoomen">−</button><span id="zoomText" aria-live="polite">1×</span><button id="zoomIn" type="button" aria-label="Hineinzoomen" title="Hineinzoomen">+</button></div>
+      </div>
+      <div class="canvas-state">
+        <span class="live" id="status">Live</span><span class="tick-label">Schritt <span id="tick">0</span></span>
+        <div class="transport-group"><button id="project" class="button transport" type="button" aria-pressed="false" title="Mikroskop bildfüllend anzeigen">Bild füllen</button><button id="pause" type="button" class="button transport" aria-pressed="false"><i class="pause-icon" aria-hidden="true"></i><span id="pauseText">Pause</span></button><button id="speed" class="button transport" type="button" title="Simulationsgeschwindigkeit ändern"><span id="speedText">1×</span></button></div>
+      </div>
+    </section>
+    <div id="specimen" class="specimen" hidden><div><h3 id="specimenName">Feldwesen</h3><p id="specimenState"></p><button type="button" id="follow" class="button follow" aria-pressed="false">Wesen folgen</button></div><figure title="Jedes Quadrat zeigt einen Netzparameter. Türkis bedeutet negativ, Orange positiv. Je heller die Farbe, desto größer der Betrag."><canvas id="weightMap" width="107" height="36" aria-label="Gewichte der zwei Netzschichten"></canvas><figcaption>133 Netzparameter<br>− türkis · + orange</figcaption></figure><button id="unselect" type="button" class="button" aria-label="Einzelbeobachtung schließen" title="Einzelbeobachtung schließen">×</button></div>
+    <p id="hint" class="hint" aria-live="polite">Die Farben zeigen acht Abstammungslinien.</p>
+    <details><summary>Wie die Kultur funktioniert</summary><p id="modelText">Jede der 8.500 Gründerzellen hat ein eigenes Netz mit 133 Gewichten und Biaswerten. Acht Ausgangslinien starten mit einer Veranlagung, auf chemische Spuren zu reagieren. Jedes Netz bekommt eigene zufällige Abweichungen. Seine zehn Eingänge erfassen unter anderem lokale Unterschiede in Nahrung und Signalen, die eigene Energie und einen Gedächtniswert. Es beeinflusst Drehung, Tempo, Signalabgabe und die Energieschwelle für eine Teilung. Bei der Teilung erbt der Nachwuchs eine mutierte Kopie.</p>
+<p>Die Farbe eines Wesens steht für seine Abstammungslinie. In „Signalspuren“ zeigen vier Farben die vier chemischen Kanäle. Unter „Nahrung“ siehst du die nachwachsende Ressource. Die Welt ist an den Rändern verbunden. Beim Öffnen sind 96 Schritte bereits durchlaufen. Derselbe Startwert wiederholt denselben Verlauf, solange du gleich eingreifst.</p>
+<p>In der Fluoreszenz siehst du die jüngsten gemessenen Positionen als Leuchtspuren. Die farbigen Felder beruhen auf den Signalstoffen. Bei hoher Vergrößerung werden Zellhüllen und Einschlüsse als grafische Interpretation der simulierten Wesen sichtbar.</p>
+<p>Der Ton übersetzt die Häufigkeit der Linien in eine Tonfolge, Teilungen in Akzente und die Stärke der Feldsignale in die Helligkeit des Grundtons.</p></details>
+  </div>
+  <aside class="rail" aria-label="Kultur untersuchen">
+    <section class="module">
+      <h2 class="section-head">Beobachtung</h2>
+      <div class="big-stat"><span class="value" id="population">0</span><span class="caption">lebende Feldwesen<span class="for-pair"> in Kultur A</span></span></div>
+      <dl><dt>Höchste Generation</dt><dd id="generation">0</dd><dt>Geburten</dt><dd id="births">0</dd><dt>Todesfälle</dt><dd id="deaths">0</dd><dt>Parameter je Netz</dt><dd id="params">–</dd></dl>
+    </section>
+    <section class="module experiment">
+      <h2 class="section-head">Eingriffe</h2>
+      <p>Schneide eine Lücke in zwei Kopien derselben Kultur. In einer Kopie löschst du auch die Signalspuren. Die Nahrung bleibt in beiden erhalten.</p>
+      <button type="button" id="cut" class="button primary" aria-pressed="false">Schnittversuch starten</button>
+      <button type="button" id="feed" class="button subtle" aria-pressed="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>Nahrung setzen</button>
+      <div id="results" hidden>
+        <div class="results-head"><strong>Wesen in der Lücke</strong><span>nach <span id="elapsed">0</span> Schritten</span></div>
+        <canvas id="plot" aria-label="Verlauf der Wiederbesiedlung in beiden Kopien"></canvas>
+        <div class="readouts"><span>Mit Spur <b id="countA">0</b></span><span>Gelöscht <b id="countB">0</b></span></div>
+        <p style="font-size:11px;margin:0 0 9px">Je <b id="removed">0</b> Wesen beim Schnitt entfernt.</p>
+        <button type="button" id="exit" class="button subtle">Vergleich beenden</button>
+      </div>
+    </section>
+    <section class="module seed-module">
+      <h2 class="section-head">Kultur ansetzen</h2>
+      <label class="seed-label" for="seed">Startwert</label>
+      <form id="seedForm" class="seed-form"><input id="seed" type="text" autocomplete="off" spellcheck="false" value="2761"><button type="submit" class="button" title="Kultur mit diesem Startwert neu ansetzen">Starten</button><button type="button" class="button" id="random" aria-label="Kultur mit zufälligem Startwert ansetzen" title="Zufällige Kultur ansetzen"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="3"/><g fill="currentColor" stroke="none"><circle cx="5" cy="5" r="1.1"/><circle cx="11" cy="5" r="1.1"/><circle cx="8" cy="8" r="1.1"/><circle cx="5" cy="11" r="1.1"/><circle cx="11" cy="11" r="1.1"/></g></svg></button></form>
+    </section>
+  </aside>
+</main>
+</div>
+<script>
+// A small field-mediated ecology. Positions wrap across both edges of the dish.
+const COLONY_ANGLES = 4096, COLONY_ANGLE_SCALE = COLONY_ANGLES / (2 * Math.PI);
+const COLONY_SIN = Float32Array.from({length: COLONY_ANGLES}, (_, i) => Math.sin(i / COLONY_ANGLE_SCALE));
+const COLONY_COS = Float32Array.from({length: COLONY_ANGLES}, (_, i) => Math.cos(i / COLONY_ANGLE_SCALE));
+const COLONY_PARAMS = 133; // (10 inputs + bias) × 8 hidden, (8 hidden + bias) × 5 outputs
+const COLONY_STATE = ['x','y','angle','energy','age','clade','generation','turn','stride','secrete','split','memory','uid'];
+function colonySquash(v) { return v / (1 + Math.abs(v)); }
+function colonySeed(value) {
+  if (typeof value === 'number' && Number.isFinite(value)) return value >>> 0;
+  let hash = 2166136261;
+  for (const c of String(value)) hash = Math.imul(hash ^ c.charCodeAt(0), 16777619);
+  return hash >>> 0;
+}
+class World {
+  constructor(seed = 2761, initialPopulation = 8500) {
+    this.W = 420; this.H = 250; this.gw = 210; this.gh = 125;
+    this.seed = seed; this.rng = colonySeed(seed) || 0x10baed5;
+    this.params = COLONY_PARAMS; this.capacity = 18000;
+    this.n = 0; this.serial = 0; this.tick = 0; this.births = 0; this.deaths = 0; this.maxGeneration = 0;
+    this.hidden = new Float32Array(8);
+    this.outputs = new Float32Array(5);
+    this.weights = new Float32Array(this.capacity * this.params);
+    for (const key of COLONY_STATE) {
+      const ArrayType = key === 'clade' ? Uint8Array : ['generation','age','uid'].includes(key) ? Uint32Array : Float32Array;
+      this[key] = new ArrayType(this.capacity);
+    }
+    // Ten positions per live identity, sampled every other step for the microscope.
+    this.trailLength = 10; this.trailHead = 0;
+    this.trailX = new Float32Array(this.capacity * this.trailLength);
+    this.trailY = new Float32Array(this.capacity * this.trailLength);
+    const cells = this.gw * this.gh;
+    this.food = new Float32Array(cells);
+    this.signals = Array.from({length: 4}, () => new Float32Array(cells));
+    this.buffers = Array.from({length: 4}, () => new Float32Array(cells));
+    this.fertility = new Float32Array(cells);
+    this.west = new Int32Array(cells); this.east = new Int32Array(cells);
+    this.north = new Int32Array(cells); this.south = new Int32Array(cells);
+    const phases = Array.from({length: 6}, () => this.random() * 6.2831853);
+    for (let j = 0; j < this.gh; j++) {
+      for (let i = 0; i < this.gw; i++) {
+        const k = j * this.gw + i, u = i * 2 * Math.PI / this.gw, v = j * 2 * Math.PI / this.gh;
+        this.west[k] = j*this.gw + (i+this.gw-1)%this.gw;
+        this.east[k] = j*this.gw + (i+1)%this.gw;
+        this.north[k] = (j+this.gh-1)%this.gh*this.gw+i;
+        this.south[k] = (j+1)%this.gh*this.gw+i;
+        const landscape = (Math.sin(2*u+v+phases[0]) + Math.cos(u-2*v+phases[1]) +
+          0.6*Math.sin(3*u-2*v+phases[2]) + 0.4*Math.cos(4*u+3*v+phases[3])) / 3;
+        this.fertility[k] = 0.031 + 0.0185 * landscape;
+        this.food[k] = 0.63 + 0.32 * landscape;
+      }
+    }
+    this.initialize(Math.max(0, Math.min(this.capacity, Math.floor(initialPopulation))));
+  }
+
+  random() {
+    let u = this.rng;
+    u ^= u << 13; u ^= u >>> 17; u ^= u << 5;
+    this.rng = u >>> 0;
+    return this.rng / 4294967296;
+  }
+
+  // Founders inherit a chemotactic reflex common to each clade. Every
+  // founder has independently perturbed weights. Selection acts on descendants.
+  founderTemplate(clade) {
+    const a = Float32Array.from({length: this.params}, () => (this.random() - .5) * .32);
+    a[0] += 3.8;                 // difference across left and right signal receptors
+    a[11 + 2] += 3.2;            // difference in a different chemical channel
+    a[22 + 3] += 3.6;            // difference in nutrients
+    a[33 + 1] += 2.0;            // forward probe vs. side probes
+    a[44 + 6] += 2.8;            // energy reserve
+    a[55 + 4] += 2.6;            // local trail concentration
+    a[66 + 7] += 2.0;            // local nutrients
+    a[77 + 8] += 1.7; a[77 + 9] += .8; // recurrent state and previous turn
+    a[88] += 3.25; a[89] += clade % 3 === 0 ? .85 : -1.5;
+    a[90] += clade % 2 ? 1.45 : .9; a[95] += .45;
+    a[97 + 5] -= .8; a[97 + 3] += .65;  // slow down on dense trails
+    a[106 + 4] += .7; a[106 + 5] -= 1.05;
+    a[115 + 4] += 2.4; a[115 + 6] += .6;
+    a[124 + 7] += 1.9; a[124] += 1.5;
+    return a;
+  }
+
+  initialize(n) {
+    const templates = Array.from({length: 8}, (_, c) => this.founderTemplate(c));
+    const pools = [];
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 7; i++) {
+      pools.push({
+        x: (i + .12 + .76 * this.random()) * this.W / 7,
+        y: (j + .12 + .76 * this.random()) * this.H / 4,
+        angle: 2*Math.PI*this.random(), width: 8+this.random()*17, height: 5+this.random()*15,
+        clade: (i * 3 + j * 5 + (this.rng & 1)) & 7
+      });
+    }
+    this.n = n;
+    for (let i = 0; i < n; i++) {
+      const pool = pools[(this.random()*pools.length)|0], isWanderer = this.random() < .16;
+      const spread = Math.sqrt(this.random()), theta = this.random()*2*Math.PI;
+      const dx = Math.cos(theta)*spread*pool.width, dy = Math.sin(theta)*spread*pool.height;
+      this.x[i] = isWanderer ? this.random()*this.W : (pool.x+dx*Math.cos(pool.angle)-dy*Math.sin(pool.angle)+this.W)%this.W;
+      this.y[i] = isWanderer ? this.random()*this.H : (pool.y+dx*Math.sin(pool.angle)+dy*Math.cos(pool.angle)+this.H)%this.H;
+      this.resetTrail(i);
+      this.angle[i] = isWanderer ? theta : pool.angle + (this.random()-.5)*2.2;
+      const group = isWanderer || this.random()<.12 ? (this.random()*8)|0 : pool.clade;
+      this.uid[i] = ++this.serial;
+      this.clade[i] = group;
+      this.energy[i] = .39 + this.random()*.91; this.age[i] = (this.random()*185)|0;
+      this.stride[i] = .56; this.secrete[i] = .10; this.split[i] = 1.42;
+      for (let p = 0, base = i*this.params; p < this.params; p++)
+        this.weights[base+p] = templates[group][p] + (this.random()-.5)*.55;
+      const k = this.index(this.x[i],this.y[i]), trail = this.signals[group&3];
+      trail[k] += .08*(1-trail[k]);
+    }
+  }
+
+  resetTrail(i) {
+    const start = i*this.trailLength;
+    this.trailX.fill(this.x[i],start,start+this.trailLength);
+    this.trailY.fill(this.y[i],start,start+this.trailLength);
+  }
+
+  recordTrails() {
+    this.trailHead=(this.trailHead+1)%this.trailLength;
+    for(let i=0,p=this.trailHead; i<this.n; i++,p+=this.trailLength) {
+      this.trailX[p]=this.x[i];
+      this.trailY[p]=this.y[i];
+    }
+  }
+
+  index(x,y) {
+    let i = Math.floor(x*.5), j = Math.floor(y*.5);
+    if (i<0) i += this.gw; else if (i>=this.gw) i -= this.gw;
+    if (j<0) j += this.gh; else if (j>=this.gh) j -= this.gh;
+    return j*this.gw+i;
+  }
+
+  updateField() {
+    const west = this.west, east = this.east, north = this.north, south = this.south;
+    for (let channel=0; channel<4; channel++) {
+      const a = this.signals[channel], b = this.buffers[channel];
+      for (let k=0; k<a.length; k++)
+        b[k] = .649*a[k] + .082*(a[west[k]]+a[east[k]]+a[north[k]]+a[south[k]]);
+      this.signals[channel] = b; this.buffers[channel] = a;
+    }
+    const food = this.food, rate = this.fertility;
+    for (let k=0; k<food.length; k++) food[k] += (1-food[k])*rate[k];
+  }
+
+  perceive(i, center, direction, group) {
+    const x = this.x[i], y = this.y[i], see = 5.3 + (group % 4)*1.15;
+    const offset = 385 + (group & 1)*56;
+    const right = (direction + offset) & 4095, left = (direction - offset) & 4095;
+    const ri = this.index(x + see*COLONY_COS[right], y + see*COLONY_SIN[right]);
+    const li = this.index(x + see*COLONY_COS[left], y + see*COLONY_SIN[left]);
+    const fi = this.index(x + see*COLONY_COS[direction], y + see*COLONY_SIN[direction]);
+    const own = this.signals[group & 3], other = this.signals[(group + 1 + (group >> 2)) & 3];
+    const sl = own[li], sr = own[ri], sf = own[fi], ol = other[li], or = other[ri];
+    const fl = this.food[li], fr = this.food[ri];
+    const a0=(sr-sl)/(.065+sr+sl), a1=(2*sf-sl-sr)/(.12+2*sf+sl+sr);
+    const a2=(or-ol)/(.105+or+ol), a3=(fr-fl)/(.1+fr+fl);
+    const a4=own[center]*2-.55, a5=other[center]*2-.5;
+    const a6=this.energy[i]-.7, a7=this.food[center]*2-1, a8=this.memory[i], a9=this.turn[i];
+    const w=this.weights, h=this.hidden, out=this.outputs;
+    let p=i*this.params;
+    for (let k=0; k<8; k++,p+=11) {
+      h[k]=colonySquash(w[p]*a0+w[p+1]*a1+w[p+2]*a2+w[p+3]*a3+w[p+4]*a4+
+        w[p+5]*a5+w[p+6]*a6+w[p+7]*a7+w[p+8]*a8+w[p+9]*a9+w[p+10]);
+    }
+    for (let k=0; k<5; k++,p+=9) {
+      out[k]=colonySquash(w[p]*h[0]+w[p+1]*h[1]+w[p+2]*h[2]+w[p+3]*h[3]+w[p+4]*h[4]+
+        w[p+5]*h[5]+w[p+6]*h[6]+w[p+7]*h[7]+w[p+8]);
+    }
+    this.turn[i]=.72*out[0];
+    this.stride[i]=.68+.49*out[1];
+    this.secrete[i]=.12+.10*out[2];
+    this.split[i]=1.50-.33*out[3];
+    this.memory[i]=out[4];
+  }
+
+  offspring(parent) {
+    const i = this.n++;
+    this.uid[i] = ++this.serial;
+    this.clade[i]=this.clade[parent]; this.generation[i]=this.generation[parent]+1;
+    if (this.generation[i]>this.maxGeneration) this.maxGeneration=this.generation[i];
+    this.age[i]=0; this.energy[i]=this.energy[parent]*.45;
+    this.energy[parent]-=this.energy[i]+.035;
+    this.angle[i]=this.angle[parent]+(this.random()-.5)*2.5;
+    const d=Math.floor(this.angle[i]*COLONY_ANGLE_SCALE)&4095;
+    this.x[i]=(this.x[parent]+1.1*COLONY_COS[d]+this.W)%this.W;
+    this.y[i]=(this.y[parent]+1.1*COLONY_SIN[d]+this.H)%this.H;
+    this.resetTrail(i);
+    this.turn[i]=this.turn[parent]; this.stride[i]=this.stride[parent]; this.secrete[i]=this.secrete[parent];
+    this.split[i]=this.split[parent]; this.memory[i]=this.memory[parent];
+    const start=parent*this.params, dest=i*this.params;
+    this.weights.copyWithin(dest,start,start+this.params);
+    // At least one mutation per birth, with further independent loci.
+    const changes = 1 + ((this.random()*5)|0);
+    for (let k=0;k<changes;k++) {
+      const p=dest+((this.random()*this.params)|0);
+      this.weights[p]=Math.max(-7,Math.min(7,this.weights[p]+(this.random()-.5)*.47));
+    }
+    this.births++;
+  }
+
+  remove(i) {
+    const tail=--this.n;
+    if (tail!==i) {
+      for (const key of COLONY_STATE) this[key][i]=this[key][tail];
+      this.weights.copyWithin(i*this.params,tail*this.params,(tail+1)*this.params);
+      const start=tail*this.trailLength, end=start+this.trailLength;
+      this.trailX.copyWithin(i*this.trailLength,start,end);
+      this.trailY.copyWithin(i*this.trailLength,start,end);
+    }
+    this.deaths++;
+  }
+
+  step() {
+    this.tick++; this.updateField();
+    // Reverse iteration ensures a newborn or a swapped-in survivor is never updated twice.
+    for (let i=this.n-1;i>=0;i--) {
+      let d=Math.floor(this.angle[i]*COLONY_ANGLE_SCALE)&4095;
+      const group=this.clade[i], current=this.index(this.x[i],this.y[i]);
+      if (((this.tick+i)&1)===0) this.perceive(i,current,d,group);
+      let a=this.angle[i]+this.turn[i]+(this.random()-.5)*.17;
+      if (a>Math.PI) a-=2*Math.PI; else if (a<-Math.PI) a+=2*Math.PI;
+      this.angle[i]=a; d=Math.floor(a*COLONY_ANGLE_SCALE)&4095;
+      let x=this.x[i]+this.stride[i]*COLONY_COS[d], y=this.y[i]+this.stride[i]*COLONY_SIN[d];
+      if(x<0)x+=this.W; else if(x>=this.W)x-=this.W;
+      if(y<0)y+=this.H; else if(y>=this.H)y-=this.H;
+      this.x[i]=x; this.y[i]=y;
+      const k=this.index(x,y), chemical=this.signals[group&3], write=this.secrete[i], age=++this.age[i];
+      const meal=.042*this.food[k];
+      this.food[k]-=meal; chemical[k]+=write*(1-chemical[k]);
+      this.energy[i]+=.84*meal - .0107 - .003*this.stride[i] - .017*write - Math.max(0,age-300)*.00014;
+      if (this.energy[i]<=.025) this.remove(i);
+      else if (this.energy[i]>this.split[i] && age>24 && this.n<this.capacity) this.offspring(i);
+    }
+    if ((this.tick & 1)===0) this.recordTrails();
+  }
+
+  distance2(x1,y1,x2,y2) {
+    let dx=Math.abs(x1-x2),dy=Math.abs(y1-y2);
+    dx=Math.min(dx,this.W-dx); dy=Math.min(dy,this.H-dy);
+    return dx*dx+dy*dy;
+  }
+
+  countIn(x,y,r) {
+    let count=0;
+    for(let i=0;i<this.n;i++) if (this.distance2(this.x[i],this.y[i],x,y)<=r*r) count++;
+    return count;
+  }
+
+  visitDisc(x,y,r,fn) {
+    for(let j=0;j<this.gh;j++) for(let i=0;i<this.gw;i++) {
+      const d=this.distance2(2*i+1,2*j+1,x,y);
+      if(d<=r*r) fn(j*this.gw+i,Math.sqrt(d)/Math.max(r,.0001));
+    }
+  }
+
+  cut(x,y,r,clearSignals=false) {
+    const before=this.n;
+    for(let i=this.n-1;i>=0;i--) if(this.distance2(this.x[i],this.y[i],x,y)<=r*r) this.remove(i);
+    if(clearSignals) this.visitDisc(x,y,r,k=>{for(const trail of this.signals) trail[k]=0;});
+    return before-this.n;
+  }
+
+  feed(x,y,r=15) {
+    this.visitDisc(x,y,r,(k,f)=>{this.food[k]+= (1-this.food[k]) * (1-f*f);});
+  }
+
+  clone() {
+    const copy=Object.create(World.prototype);
+    for(const key of Object.keys(this)) {
+      const v=this[key];
+      if(ArrayBuffer.isView(v)) copy[key]=v.slice();
+      else if(Array.isArray(v)) copy[key]=v.map(a=>a.slice());
+      else copy[key]=v;
+    }
+    return copy;
+  }
+}
+
+</script>
+<script>
+// Four field channels correspond to pairs of clades.
+const CULTURE_COLORS = [
+  [28, 224, 160], [255, 123, 49], [160, 137, 251], [251, 88, 118],
+  [174, 229, 66], [248, 197, 72], [97, 199, 239], [238, 159, 205]
+];
+
+const FLUOR_DYES = [
+  [49, 222, 188], [249, 132, 69], [118, 195, 226], [238, 112, 149],
+  [143, 226, 159], [249, 200, 115], [170, 148, 229], [219, 157, 187]
+];
+
+class CultureView {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d', {alpha: false});
+    this.fieldCanvas = document.createElement('canvas');
+    this.fieldCtx = this.fieldCanvas.getContext('2d', {alpha: false});
+    this.W = 420;
+    this.H = 250;
+    this.stampScale = 0;
+    this.cameraX = this.W / 2;
+    this.cameraY = this.H / 2;
+    this.zoom = 1;
+    this.visibleW = this.W;
+    this.visibleH = this.H;
+    this.hues = this.makeColorTable();
+  }
+
+  static get colors() { return CULTURE_COLORS; }
+
+  // Coordinates are continuous world units. This applies the same independent
+  // x/y scales as draw(), including in a narrow comparison pane.
+  toWorld(clientX, clientY) {
+    const rect = this.canvas.getBoundingClientRect();
+    const x = this.cameraX + ((clientX - rect.left) / (rect.width || 1) - 0.5) * this.visibleW;
+    const y = this.cameraY + ((clientY - rect.top) / (rect.height || 1) - 0.5) * this.visibleH;
+    return {x: (x % this.W + this.W) % this.W, y: (y % this.H + this.H) % this.H};
+  }
+
+  makeColorTable() {
+    const table = new Uint32Array(CULTURE_COLORS.length * 256);
+    for (let c = 0; c < CULTURE_COLORS.length; c++) {
+      const [r, g, b] = CULTURE_COLORS[c];
+      for (let level = 0; level < 256; level++) {
+        const a = level / 255;
+        const pearl = 0.48 * Math.pow(a, 5);
+        const red = Math.round((r + (255 - r) * pearl) * a);
+        const green = Math.round((g + (255 - g) * pearl) * a);
+        const blue = Math.round((b + (255 - b) * pearl) * a);
+        table[c * 256 + level] = red | (green << 8) | (blue << 16);
+      }
+    }
+    return table;
+  }
+
+  resize(world, mode) {
+    const rect = this.canvas.getBoundingClientRect();
+    if (!(rect.width > 0 && rect.height > 0)) return false;
+    const ratio = Math.min(window.devicePixelRatio || 1, 1.75, Math.sqrt(1500000 / (rect.width * rect.height)));
+    const width = Math.max(1, Math.round(rect.width * ratio));
+    const height = Math.max(1, Math.round(rect.height * ratio));
+    this.W = world.W;
+    this.H = world.H;
+    if (!this.pixelRatio || this.canvas.width !== width || this.canvas.height !== height) {
+      this.canvas.width = width;
+      this.canvas.height = height;
+      this.pixelRatio = ratio;
+      this.stampScale = 0;
+    }
+    if (!this.fieldImage || this.fieldCanvas.width !== world.gw || this.fieldCanvas.height !== world.gh) {
+      this.fieldCanvas.width = world.gw;
+      this.fieldCanvas.height = world.gh;
+      this.fieldImage = this.fieldCtx.createImageData(world.gw, world.gh);
+      this.fieldPixels = new Uint32Array(this.fieldImage.data.buffer);
+    }
+    // Zoomed observation panes crop the world at a single physical scale.
+    const closeScale = Math.max(width / world.W, height / world.H) * this.zoom;
+    this.visibleW = this.zoom === 1 ? world.W : width / closeScale;
+    this.visibleH = this.zoom === 1 ? world.H : height / closeScale;
+    const scale = Math.sqrt(width / this.visibleW * height / this.visibleH);
+    if (mode !== 'fluor' && (!this.stampScale || Math.abs(scale - this.stampScale) > 0.05)) this.makeAtlas(scale);
+    return true;
+  }
+
+  // Field illumination is reconstructed from the four diffusing channels.
+  // The directional term makes steep concentration fronts catch oblique light.
+  fluorescenceField(world) {
+    const [s0,s1,s2,s3]=world.signals, output=this.fieldPixels;
+    if (!this.fieldMass || this.fieldMass.length !== output.length)
+      this.fieldMass=new Float32Array(output.length);
+    const mass=this.fieldMass;
+    for (let k=0;k<output.length;k++) mass[k]=s0[k]+s1[k]+s2[k]+s3[k];
+    const west=world.west, north=world.north, east=world.east, south=world.south;
+    for(let k=0;k<output.length;k++){
+      const a=s0[k]*s0[k], b=s1[k]*s1[k], c=s2[k]*s2[k], d=s3[k]*s3[k];
+      const dye=a+b+c+d, density=mass[k];
+      const slope=(mass[west[k]]-mass[east[k]])*.83+(mass[north[k]]-mass[south[k]])*.47;
+      const crest=Math.max(0,slope), strongest=Math.max(s0[k],s1[k],s2[k],s3[k]);
+      const exposure=(.19+.42*strongest+.64*crest)/(dye+.16);
+      const neutral=Math.min(14,Math.max(0,(crest-.065)*49))*density;
+      const r=2.5 + (22*a+190*b+54*c+142*d)*exposure + neutral;
+      const g=6.0 + (141*a+72*b+101*c+40*d)*exposure + neutral*1.1;
+      const blue=12.0 + (133*a+33*b+150*c+87*d)*exposure + neutral*1.06;
+      output[k]=0xff000000 | (Math.min(240,blue)<<16) | (Math.min(240,g)<<8) | Math.min(240,r);
+    }
+    this.fieldCtx.putImageData(this.fieldImage,0,0);
+  }
+
+  smoothField(world) {
+    // A separable reconstruction rounds the original grid transitions at
+    // high magnification. Both filters wrap with the culture.
+    const w=world.gw,h=world.gh,ow=2*w,oh=2*h;
+    if(!this.smoothCanvas||this.smoothCanvas.width!==ow||this.smoothCanvas.height!==oh){
+      this.smoothCanvas=document.createElement('canvas');
+      this.smoothCanvas.width=ow;this.smoothCanvas.height=oh;
+      this.smoothCtx=this.smoothCanvas.getContext('2d',{alpha:false});
+      this.smoothImage=this.smoothCtx.createImageData(ow,oh);
+      this.smoothRow=new Uint8ClampedArray(ow*h*4);
+    }
+    const src=this.fieldImage.data, row=this.smoothRow, out=this.smoothImage.data;
+    const west=world.west,east=world.east;
+    for(let i=0;i<w*h;i++){
+      const a=4*west[i],b=4*i,c=4*east[i],p=8*i;
+      for(let k=0;k<3;k++){
+        const middle=src[b+k]*.613;
+        row[p+k]=src[a+k]*.317+middle+src[c+k]*.070;
+        row[p+4+k]=src[a+k]*.070+middle+src[c+k]*.317;
+      }
+    }
+    const stride=4*ow;
+    for(let y=0;y<h;y++){
+      const a=(y>0?y-1:h-1)*stride, b=y*stride, c=(y+1<h?y+1:0)*stride;
+      for(let x=0;x<stride;x+=4){
+        const p=b*2+x;
+        for(let k=0;k<3;k++){
+          const up=row[a+x+k],middle=row[b+x+k]*.613,down=row[c+x+k];
+          out[p+k]=up*.317+middle+down*.070;
+          out[p+stride+k]=up*.070+middle+down*.317;
+        }
+        out[p+3]=out[p+stride+3]=255;
+      }
+    }
+    this.smoothCtx.putImageData(this.smoothImage,0,0);
+    return this.smoothCanvas;
+  }
+
+  // Unit portraits contain a membrane, a dark translucent interior and dyed
+  // granules. The geometry is a visual encoding of clade, heading and energy.
+  makeFluorAtlas() {
+    const side=80, variants=4, columns=12, tileCount=8*variants*3;
+    const master=document.createElement('canvas');
+    master.width=side*columns;master.height=side*Math.ceil(tileCount/columns);
+    const mc=master.getContext('2d'), image=mc.createImageData(master.width,master.height);
+    const out=image.data, ivory=[255,250,222];
+    // Longitudinal curvature, width, pointedness and waist differ among lineages.
+    const profiles=[
+      [.78,.30,-.16,2.08,.10,.16],[.79,.25,.04,1.68,.21,.02],
+      [.68,.40,.12,2.65,-.22,.01],[.67,.37,-.16,2.15,.13,.31],
+      [.58,.43,.016,2.75,.03,.19],[.82,.25,.15,1.92,-.11,.07],
+      [.65,.37,-.06,1.78,-.35,.06],[.63,.43,.10,2.46,.18,.25]
+    ];
+    for(let c=0;c<8;c++)for(let form=0;form<variants;form++){
+      const [length,width,bend,p,taper,waist]=profiles[c],dye=FLUOR_DYES[c];
+      const ph=c*.88+form*1.52, le=length*(.96+form*.026);
+      for(let py=0;py<side;py++)for(let px=0;px<side;px++){
+        const x=(px+.5-side/2)/(side/2), y=(py+.5-side/2)/(side/2),u=x/le;
+        const line=bend*(u*u-.49)+.022*Math.sin(4*u+ph);
+        const thickness=width*(1+taper*u)*(1-waist*Math.exp(-((u-.09)**2)*12));
+        const v=(y-line)/Math.max(.09,thickness);
+        const d=(Math.abs(u)**p+Math.abs(v)**p)**(1/p);
+        if(d>1.75)continue;
+        const inside=Math.min(1,Math.max(0,(1.035-d)*18));
+        const contour=d+.016*Math.sin(6*u-3*v+ph);
+        const wall=Math.exp(-((contour-.915)**2)*227);
+        const innerWall=Math.exp(-((contour-.739-.02*Math.cos(7*u))**2)*243);
+        const halo=Math.exp(-d*d*1.8);
+        const near=Math.max(0,Math.min(1,.5-.16*u-.46*v));
+        const central=v-.22*Math.sin(5.9*u+ph)-.085*Math.sin(11.5*u+ph*.45);
+        const envelope=Math.exp(-((u+.07)**2*4.1+central*central*5.1));
+        const a=Math.exp(-((u+.03)**2*4.1+(central-.10*Math.sin(8*u+ph)-.06)**2*92));
+        const b=Math.exp(-((u-.045)**2*5.5+(central+.13+.13*Math.sin(6.3*u+ph))**2*86));
+        const lobes=.37+.63*(.5+.5*Math.cos(12*u+4*v+ph));
+        const chromatin=envelope*.28+lobes*(.74*a+.50*b);
+        const rib=Math.pow(Math.max(0,Math.cos(24*u+4.3*v+ph)),5)*
+                   Math.exp(-((Math.abs(v)-.47)**2*17+u*u*2.5));
+        const pole=Math.exp(-((u-.57)**2*92+(v+.17)**2*20));
+        const glint=wall*Math.exp(-((u+.27)**2*13+(v+.76)**2*9));
+        const shadow=Math.min(1,Math.max(0,1-d*.68+.18*near));
+        for(let e=0;e<3;e++){
+          const tile=(c*variants+form)*3+e;
+          const k=4*((Math.floor(tile/columns)*side+py)*master.width+(tile%columns)*side+px);
+          const level=.79+.125*e;
+          const cytoplasm=.22+.27*shadow+.14*envelope;
+          const emission=(cytoplasm+wall*(.43+near*.5)+innerWall*.18+
+                           chromatin*.32+rib*(.10+.081*e)+pole*.24)*level;
+          const pale=Math.min(.88,(.45*chromatin+.28*pole+.47*glint+.13*wall*near)*level);
+          const alpha=Math.min(.98,inside*(.62+.15*shadow+.13*wall+.13*chromatin)+.31*halo);
+          for(let ch=0;ch<3;ch++){
+            const lum=inside*Math.min(1.22,emission)+(1-inside)*.70;
+            out[k+ch]=dye[ch]*lum*(1-pale)+ivory[ch]*pale;
+          }
+          out[k+3]=Math.round(255*alpha);
+        }
+      }
+    }
+    mc.putImageData(image,0,0);
+    this.cellMaster=master;this.masterSide=side;this.masterCols=columns;
+    // Small sprites can use an orientation atlas. Larger cells use the master
+    // directly, rotated by the organism's continuous heading.
+    const lowSide=24, lowCols=64, dirCount=16;
+    const atlas=document.createElement('canvas');
+    atlas.width=lowSide*lowCols;atlas.height=lowSide*Math.ceil(tileCount*dirCount/lowCols);
+    const ctx=atlas.getContext('2d');
+    for(let tile=0;tile<tileCount;tile++)for(let d=0;d<dirCount;d++){
+      const index=tile*dirCount+d;
+      const x=index%lowCols*lowSide, y=Math.floor(index/lowCols)*lowSide;
+      ctx.save();ctx.beginPath();ctx.rect(x,y,lowSide,lowSide);ctx.clip();
+      ctx.translate(x+lowSide/2,y+lowSide/2);ctx.rotate(d*2*Math.PI/dirCount);
+      ctx.drawImage(master,tile%columns*side,Math.floor(tile/columns)*side,side,side,-lowSide/2,-lowSide/2,lowSide,lowSide);
+      ctx.restore();
+    }
+    this.fluorAtlas=atlas;this.fluorTileSide=lowSide;
+    this.birthGlow=document.createElement('canvas');
+    this.birthGlow.width=this.birthGlow.height=48;
+    const light=this.birthGlow.getContext('2d');
+    const grad=light.createRadialGradient(24,24,0,24,24,24);
+    grad.addColorStop(0,'rgba(255,250,209,.64)');
+    grad.addColorStop(.19,'rgba(229,246,205,.28)');
+    grad.addColorStop(.54,'rgba(136,221,218,.08)');
+    grad.addColorStop(1,'rgba(83,198,210,0)');
+    light.fillStyle=grad;light.fillRect(0,0,48,48);
+  }
+
+  fluorescenceTrails(world,sx,sy,ox,oy) {
+    const hx=world.trailX,hy=world.trailY,len=world.trailLength;
+    if(!hx || !hy || !len)return;
+    const ctx=this.ctx, width=this.canvas.width,height=this.canvas.height;
+    const tw=world.W*sx,th=world.H*sy;
+    const scale=Math.sqrt(sx*sy), wide=this.visibleW>world.W*.84;
+    const paths=Array.from({length:4},()=>Array.from({length:8},()=>new Path2D()));
+    const xs=new Float32Array(len+1),ys=new Float32Array(len+1);
+    // At low magnification adjacent paths almost coincide. A deterministic
+    // subsample preserves continuous motion while letting separate streams read.
+    const overview=this.zoom<1.7;
+    const newest=world.trailHead, margin=sx*17,marginY=sy*17;
+    for(let i=0;i<world.n;i++){
+      if(overview && (world.uid[i]&1))continue;
+      let x=ox+world.x[i]*sx,y=oy+world.y[i]*sy;
+      if(x<(width-tw)/2)x+=tw;else if(x>=(width+tw)/2)x-=tw;
+      if(y<(height-th)/2)y+=th;else if(y>=(height+th)/2)y-=th;
+      if(x< -margin||x>width+margin||y< -marginY||y>height+marginY)continue;
+      xs[0]=x;ys[0]=y;
+      let wx=world.x[i],wy=world.y[i],sample=newest,points=0;
+      const base=i*len;
+      for(let k=0;k<len;k++){
+        const nextX=hx[base+sample],nextY=hy[base+sample];
+        let dx=nextX-wx,dy=nextY-wy;
+        if(dx>world.W/2)dx-=world.W;else if(dx< -world.W/2)dx+=world.W;
+        if(dy>world.H/2)dy-=world.H;else if(dy< -world.H/2)dy+=world.H;
+        x+=dx*sx;y+=dy*sy;
+        if(Math.abs(x-xs[points])+Math.abs(y-ys[points])>.025){
+          points++;xs[points]=x;ys[points]=y;
+        }
+        wx=nextX;wy=nextY;if(--sample<0)sample=len-1;
+      }
+      if(!points)continue;
+      const dye=world.clade[i]&7;
+      const dx=wide?(xs[0]<margin?tw:xs[0]>width-margin?-tw:0):0;
+      const dy=wide?(ys[0]<marginY?th:ys[0]>height-marginY?-th:0):0;
+      for(let cy=0;cy<=(dy?1:0);cy++)for(let cx=0;cx<=(dx?1:0);cx++){
+        const offX=cx*dx,offY=cy*dy;
+        let prevBand=-1;
+        for(let j=0;j<points;j++){
+          const band=Math.min(3,Math.floor(j*4/points)),path=paths[band][dye];
+          if(band!==prevBand)path.moveTo(xs[j]+offX,ys[j]+offY);
+          const i0=Math.max(0,j-1),i3=Math.min(points,j+2);
+          // Catmull–Rom interpolation goes through each measured position.
+          if(overview)path.lineTo(xs[j+1]+offX,ys[j+1]+offY);
+          else path.bezierCurveTo(xs[j]+(xs[j+1]-xs[i0])/6+offX,ys[j]+(ys[j+1]-ys[i0])/6+offY,
+                    xs[j+1]-(xs[i3]-xs[j])/6+offX,ys[j+1]-(ys[i3]-ys[j])/6+offY,
+                    xs[j+1]+offX,ys[j+1]+offY);
+          prevBand=band;
+        }
+      }
+    }
+    ctx.save();
+    ctx.lineJoin='round';ctx.lineCap='round';ctx.globalCompositeOperation='lighter';
+    const alpha=[.83,.53,.28,.095], line=[.135,.105,.077,.052];
+    for(let c=0;c<8;c++){
+      ctx.strokeStyle='rgb('+FLUOR_DYES[c].join(',')+')';
+      for(let band=3;band>=0;band--){
+        ctx.globalAlpha=alpha[band]*.16;ctx.lineWidth=Math.max(.66,scale*line[band]*3.7);ctx.stroke(paths[band][c]);
+        ctx.globalAlpha=alpha[band];ctx.lineWidth=Math.max(.34,scale*line[band]);ctx.stroke(paths[band][c]);
+      }
+    }
+    ctx.restore();
+  }
+
+  fluorescenceCells(world,sx,sy,ox,oy) {
+    if(!this.fluorAtlas)this.makeFluorAtlas();
+    const ctx=this.ctx, side=this.fluorTileSide, width=this.canvas.width,height=this.canvas.height;
+    const tw=world.W*sx,th=world.H*sy,scale=Math.sqrt(sx*sy), atlas=this.fluorAtlas;
+    ctx.globalCompositeOperation='source-over';ctx.imageSmoothingEnabled=true;
+    for(let i=0;i<world.n;i++){
+      let x=ox+world.x[i]*sx,y=oy+world.y[i]*sy;
+      if(x<(width-tw)/2)x+=tw;else if(x>=(width+tw)/2)x-=tw;
+      if(y<(height-th)/2)y+=th;else if(y>=(height+th)/2)y-=th;
+      const e=world.energy[i], size=Math.max(2,scale*(2.95+.95*Math.min(e,1.65)));
+      if(x< -size || x>width+size||y< -size||y>height+size)continue;
+      const light=e<.54?0:(e>1.01?2:1);
+      // An inherited weight gives individuals within each clade stable visual variation.
+      const gene=world.weights[i*world.params+84];
+      const form=Math.min(3,Math.max(0,Math.floor(2+5.8*gene)));
+      const portrait=((world.clade[i]*4+form)*3+light);
+      if(this.zoom>=3){
+        const theta=world.angle[i],cs=Math.cos(theta),sn=Math.sin(theta),ms=this.masterSide;
+        ctx.setTransform(cs,sn,-sn,cs,x,y);
+        ctx.drawImage(this.cellMaster,portrait%this.masterCols*ms,Math.floor(portrait/this.masterCols)*ms,
+                      ms,ms,-size/2,-size/2,size,size);
+        ctx.setTransform(1,0,0,1,0,0);
+      }else{
+        const tile=portrait*16+(Math.floor(world.angle[i]*(8/Math.PI)+.5)&15);
+        const srcX=(tile%64)*side,srcY=Math.floor(tile/64)*side;
+        const left=x-size*.5, top=y-size*.5;
+        ctx.drawImage(atlas,srcX,srcY,side,side,left,top,size,size);
+        if(this.zoom===1){
+          const dx=left<0?tw:(left+size>width?-tw:0);
+          const dy=top<0?th:(top+size>height?-th:0);
+          if(dx)ctx.drawImage(atlas,srcX,srcY,side,side,left+dx,top,size,size);
+          if(dy)ctx.drawImage(atlas,srcX,srcY,side,side,left,top+dy,size,size);
+          if(dx&&dy)ctx.drawImage(atlas,srcX,srcY,side,side,left+dx,top+dy,size,size);
+        }
+      }
+      if(world.age[i]<9 && world.generation[i]>0){
+        const glow=size*(2.2+world.age[i]*.12);
+        ctx.globalAlpha=(9-world.age[i])*.093;
+        ctx.drawImage(this.birthGlow,x-glow/2,y-glow/2,glow,glow);
+        ctx.globalAlpha=1;
+      }
+    }
+    // The objective falloff has a fixed position on the image plane.
+    if(!this.vignette || this.vignetteWidth!==width || this.vignetteHeight!==height){
+      const reach=Math.hypot(width,height)*.5;
+      this.vignette=ctx.createRadialGradient(width*.5,height*.5,reach*.40,width*.5,height*.5,reach);
+      this.vignette.addColorStop(0,'rgba(0,4,12,0)');
+      this.vignette.addColorStop(.76,'rgba(0,4,12,.055)');
+      this.vignette.addColorStop(1,'rgba(0,3,10,.22)');
+      this.vignetteWidth=width;this.vignetteHeight=height;
+    }
+    ctx.fillStyle=this.vignette;ctx.fillRect(0,0,width,height);
+  }
+
+  // Rasterize oriented, subpixel-sampled organisms into one atlas. A frame
+  // then needs one native additive sprite draw per visible organism.
+  makeAtlas(scale) {
+    this.stampScale = scale;
+    // At high magnification let Canvas enlarge the existing cell portrait.
+    // This preserves its physical size without a large atlas allocation.
+    const atlasScale = Math.min(scale, 7);
+    this.stampMagnification = scale / atlasScale;
+    const spreadFor = size => Math.max(0.54, atlasScale * (0.245 + 0.063 * size));
+    const extent = Math.ceil(2.62 * spreadFor(2) * 1.44 + 1);
+    const side = 2 * extent + 1;
+    const columns = 64, tiles = 3 * 8 * 4 * 8 * 4;
+    const atlas = document.createElement('canvas');
+    atlas.width = columns * side;
+    atlas.height = Math.ceil(tiles / columns) * side;
+    const ctx = atlas.getContext('2d');
+    const image = ctx.createImageData(atlas.width, atlas.height);
+    const pixels = new Uint32Array(image.data.buffer);
+    const brightness = [0.38, 0.8, 0.98, 1.12];
+    for (let size = 0; size < 3; size++) {
+      const spread = spreadFor(size), long = spread * 1.44, short = spread * 0.9;
+      for (let dir = 0; dir < 8; dir++) {
+        const heading = dir * Math.PI / 4, cos = Math.cos(heading), sin = Math.sin(heading);
+        for (let phase = 0; phase < 4; phase++) {
+          const cx = (phase & 1) * 0.5 + 0.25, cy = (phase >> 1) * 0.5 + 0.25;
+          const shape = (size * 8 + dir) * 4 + phase;
+          for (let dy = -extent; dy <= extent; dy++) {
+            for (let dx = -extent; dx <= extent; dx++) {
+              const x = dx + 0.5 - cx, y = dy + 0.5 - cy;
+              const u = (x * cos + y * sin) / long, v = (-x * sin + y * cos) / short;
+              const d = u * u + v * v;
+              const shine = Math.exp(-((u - 0.29) ** 2 + (v + 0.15) ** 2) * 2);
+              const power = Math.min(255, Math.round(194 * Math.exp(-d * 0.87) + 24 * Math.exp(-d * 0.22) + 42 * shine));
+              if (power < 3) continue;
+              for (let color = 0; color < 8; color++) {
+                for (let light = 0; light < 4; light++) {
+                  const tile = (shape * 8 + color) * 4 + light;
+                  const px = (tile % columns) * side + extent + dx;
+                  const py = (tile / columns | 0) * side + extent + dy;
+                  const value = Math.min(255, Math.round(power * brightness[light]));
+                  pixels[py * atlas.width + px] = 0xff000000 | this.hues[color * 256 + value];
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    ctx.putImageData(image, 0, 0);
+    this.atlas = atlas;
+    this.tileSize = side;
+  }
+
+  field(world, mode) {
+    const output = this.fieldPixels, food = world.food;
+    const [s0, s1, s2, s3] = world.signals;
+    const energyMode = mode === 'energy', fieldMode = mode === 'signals';
+    for (let i = 0; i < output.length; i++) {
+      const f = Math.max(0, Math.min(1, food[i]));
+      let r, g, b;
+      if (energyMode) {
+        // A continuous sequential ramp from blue-black through jade to pale gold.
+        const low = Math.min(1, f * 1.8);
+        const mid = Math.max(0, Math.min(1, (f - 0.32) / 0.53));
+        const high = Math.max(0, (f - 0.70) / 0.30);
+        r = 3 + 4 * low + 60 * mid * mid + 147 * high;
+        g = 7 + 48 * low + 85 * mid + 64 * high;
+        b = 12 + 50 * low + 12 * mid - 22 * high;
+      } else {
+        // Square the concentrations so weak, widespread traces stay dark.
+        const a = s0[i] * s0[i], v = s1[i] * s1[i], e = s2[i] * s2[i], d = s3[i] * s3[i];
+        const sum = a + v + e + d;
+        const mix = fieldMode ? 0.92 / (0.18 + sum) : 0.185 / (0.27 + sum);
+        r = (19 * a + 244 * v + 118 * e + 228 * d) * mix + f * (fieldMode ? 1 : 1.1);
+        g = (214 * a + 145 * v + 133 * e + 73 * d) * mix + f * (fieldMode ? 2 : 3.7);
+        b = (150 * a + 44 * v + 243 * e + 122 * d) * mix + f * (fieldMode ? 3 : 4.1);
+      }
+      output[i] = 0xff000000 | (((b | 0) + 8) << 16) | (((g | 0) + 6) << 8) | ((r | 0) + 4);
+    }
+    this.fieldCtx.putImageData(this.fieldImage, 0, 0);
+  }
+
+  draw(world, options = {}) {
+    const focus = options.focus;
+    this.zoom = focus ? Math.max(1, Math.min(12, focus.zoom || 1)) : 1;
+    this.cameraX = focus ? (focus.x % world.W + world.W) % world.W : world.W / 2;
+    this.cameraY = focus ? (focus.y % world.H + world.H) % world.H : world.H / 2;
+    const mode = options.mode || 'culture';
+    if (!this.resize(world,mode)) return;
+    const w = this.canvas.width, h = this.canvas.height;
+    const sx = w / this.visibleW, sy = h / this.visibleH;
+    const ox = w / 2 - this.cameraX * sx, oy = h / 2 - this.cameraY * sy;
+    const tw = world.W * sx, th = world.H * sy;
+    const ctx = this.ctx, atlas = this.atlas, side = this.tileSize;
+    const sizePx = side * this.stampMagnification, radius = (side >> 1) * this.stampMagnification;
+    const wrapViewport = this.zoom === 1, culture = mode === 'culture';
+    if(mode==='fluor')this.fluorescenceField(world);
+    else this.field(world, mode);
+    const backdrop=mode==='fluor' && this.zoom>=3 ? this.smoothField(world) : this.fieldCanvas;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.imageSmoothingEnabled = true;
+    for (const left of [ox - tw, ox, ox + tw]) {
+      if (left >= w || left + tw <= 0) continue;
+      for (const top of [oy - th, oy, oy + th]) {
+        if (top < h && top + th > 0) ctx.drawImage(backdrop, left, top, tw, th);
+      }
+    }
+    if(mode==='fluor'){
+      this.fluorescenceTrails(world,sx,sy,ox,oy);
+      this.fluorescenceCells(world,sx,sy,ox,oy);
+      if(options.cut)this.markCut(options.cut,sx,sy,ox,oy);
+      return;
+    }
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < world.n; i++) {
+      let x = ox + world.x[i] * sx, y = oy + world.y[i] * sy;
+      if (x < (w - tw) / 2) x += tw;
+      else if (x >= (w + tw) / 2) x -= tw;
+      if (y < (h - th) / 2) y += th;
+      else if (y >= (h + th) / 2) y -= th;
+      if (x < -radius || x >= w + radius || y < -radius || y >= h + radius) continue;
+      const ix = Math.floor(x), iy = Math.floor(y);
+      const sub = (x - ix >= 0.5 ? 1 : 0) + (y - iy >= 0.5 ? 2 : 0);
+      const size = culture ? (world.energy[i] < 0.5 ? 0 : (world.energy[i] > 1.02 ? 2 : 1)) : 0;
+      const dir = Math.floor(world.angle[i] * (4 / Math.PI) + 0.5) & 7;
+      const tile = ((((size * 8 + dir) * 4 + sub) * 8 + (world.clade[i] & 7)) * 4) + (culture ? size + 1 : 0);
+      const srcX = (tile % 64) * side, srcY = (tile / 64 | 0) * side;
+      const left = ix - radius, top = iy - radius;
+      ctx.drawImage(atlas, srcX, srcY, side, side, left, top, sizePx, sizePx);
+      if (!wrapViewport) continue;
+      // Disks on the torus may straddle one or both boundaries.
+      const wrapX = left < 0 ? w : (left + sizePx > w ? -w : 0);
+      const wrapY = top < 0 ? h : (top + sizePx > h ? -h : 0);
+      if (wrapX) ctx.drawImage(atlas, srcX, srcY, side, side, left + wrapX, top, sizePx, sizePx);
+      if (wrapY) ctx.drawImage(atlas, srcX, srcY, side, side, left, top + wrapY, sizePx, sizePx);
+      if (wrapX && wrapY) ctx.drawImage(atlas, srcX, srcY, side, side, left + wrapX, top + wrapY, sizePx, sizePx);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    if (options.cut) this.markCut(options.cut, sx, sy, ox, oy);
+  }
+
+  markCut(cut, sx, sy, ox, oy) {
+    const ctx = this.ctx, ratio = this.pixelRatio;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(247,239,200,.78)';
+    ctx.lineWidth = 1 * ratio;
+    ctx.setLineDash([3.2 * ratio, 4.8 * ratio]);
+    const xs = [cut.x - this.W, cut.x, cut.x + this.W];
+    const ys = [cut.y - this.H, cut.y, cut.y + this.H];
+    for (const x of xs) for (const y of ys) {
+      const px = ox + x * sx, py = oy + y * sy;
+      if (px < -cut.r * sx || py < -cut.r * sy || px > this.canvas.width + cut.r * sx
+          || py > this.canvas.height + cut.r * sy) continue;
+      ctx.beginPath();
+      ctx.ellipse(px, py, cut.r * sx, cut.r * sy, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
+</script>
+<script>
+class CultureSound {
+  constructor() {
+    this.enabled = false;
+    this.paused = false;
+    this.rig = null;
+    this.world = null;
+    this.rank = [0, 1, 2, 3, 4, 5, 6, 7];
+    this.counts = new Uint32Array(8);
+    this.shares = new Float32Array(8);
+    this.tuning = [1, 9 / 8, 6 / 5, 4 / 3, 3 / 2, 8 / 5, 9 / 5, 15 / 8];
+    this.motif = [0, 2, 1, 3, 0, 1, 2, 1];
+    this.field = 0;
+    this.activity = 0;
+    this.lastTick = -1;
+    this.lastBirths = 0;
+    this.lastSample = -Infinity;
+    this.beat = 0;
+  }
+
+  async setEnabled(on) {
+    on = Boolean(on);
+    if (on === this.enabled) return this.enabled;
+    if (!on) {
+      this.enabled = false;
+      this._release(this.rig);
+      return false;
+    }
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!Audio) throw new Error('Dieser Browser unterstützt die Klangwiedergabe nicht.');
+    const ctx = new Audio();
+    let rig;
+    try {
+      rig = this._build(ctx);
+      this.rig = rig;
+      this.enabled = true;
+      // resume() must be invoked on the original click's call stack.
+      if (ctx.state !== 'running') await ctx.resume();
+      if (this.rig !== rig) return this.enabled;
+      if (this.world) this._sample(this.world);
+      this.setPaused(this.paused);
+      rig.timer = window.setInterval(() => this._schedule(rig), 55);
+      this._schedule(rig);
+      return true;
+    } catch (err) {
+      if (this.rig === rig) this.enabled = false;
+      if (rig) this._release(rig);
+      else if (ctx.state !== 'closed') ctx.close().catch(() => {});
+      throw err;
+    }
+  }
+
+  _build(ctx) {
+    const bus = ctx.createGain();
+    const level = ctx.createGain();
+    const limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.value = -18;
+    limiter.knee.value = 12;
+    limiter.ratio.value = 4;
+    level.gain.value = 0;
+    bus.connect(limiter);
+    limiter.connect(level);
+    level.connect(ctx.destination);
+
+    const echo = ctx.createDelay(1);
+    const mellow = ctx.createBiquadFilter();
+    const feedback = ctx.createGain();
+    echo.delayTime.value = 0.337;
+    feedback.gain.value = 0.24;
+    mellow.type = 'lowpass';
+    mellow.frequency.value = 1450;
+    echo.connect(mellow);
+    mellow.connect(feedback);
+    feedback.connect(echo);
+    feedback.connect(bus);
+
+    const droneFilter = ctx.createBiquadFilter();
+    const droneGain = ctx.createGain();
+    droneFilter.type = 'lowpass';
+    droneFilter.frequency.value = 190;
+    droneFilter.Q.value = 0.7;
+    droneGain.gain.value = 0;
+    droneFilter.connect(droneGain);
+    droneGain.connect(bus);
+    const drones = ['triangle', 'sine'].map((shape, index) => {
+      const osc = ctx.createOscillator();
+      osc.type = shape;
+      osc.frequency.value = index === 0 ? 55 : 82.5;
+      osc.detune.value = index === 0 ? -3 : 2;
+      osc.connect(droneFilter);
+      osc.start();
+      return osc;
+    });
+    return {ctx, bus, level, echo, droneFilter, droneGain, drones, voices: new Set(), timer: 0, next: ctx.currentTime + 0.04};
+  }
+
+  _release(rig) {
+    if (!rig || rig.released) return;
+    rig.released = true;
+    if (this.rig === rig) this.rig = null;
+    window.clearInterval(rig.timer);
+    const {ctx, level} = rig;
+    if (ctx.state === 'closed') return;
+    this._fade(level.gain, 0, ctx.currentTime, 0.035);
+    // Keep the old graph isolated if the switch is toggled during its fade.
+    window.setTimeout(() => {
+      for (const osc of rig.drones) osc.stop();
+      for (const osc of rig.voices) {
+        try { osc.stop(); } catch (_) {}
+      }
+      if (ctx.state !== 'closed') ctx.close().catch(() => {});
+    }, 210);
+  }
+
+  _fade(param, value, now, duration) {
+    if (typeof param.cancelAndHoldAtTime === 'function') param.cancelAndHoldAtTime(now);
+    else {
+      const held = param.value;
+      param.cancelScheduledValues(now);
+      param.setValueAtTime(held, now);
+    }
+    param.setTargetAtTime(value, now, duration);
+  }
+
+  setPaused(on) {
+    this.paused = Boolean(on);
+    if (!this.rig) return;
+    const now = this.rig.ctx.currentTime;
+    this._fade(this.rig.level.gain, this.paused ? 0 : 0.64, now, 0.06);
+    this.rig.next = now + 0.05;
+  }
+
+  update(world) {
+    const changed = this.world !== world || (world && world.tick < this.lastTick);
+    this.world = world;
+    if (changed) {
+      this.lastTick = -1;
+      this.lastSample = -Infinity;
+      this.activity = 0;
+    }
+    if (!this.enabled || !world || !this.rig) return;
+    const now = this.rig.ctx.currentTime;
+    if (now - this.lastSample < 0.18 || this.lastTick === world.tick) return;
+    this._sample(world);
+  }
+
+  _sample(w) {
+    if (!this.rig) return;
+    this.lastSample = this.rig.ctx.currentTime;
+    this.counts.fill(0);
+    // Evenly spread sample across packed slots, including younger lineages.
+    const samples = Math.min(384, w.n);
+    let signal = 0;
+    const channels = w.signals || [];
+    for (let k = 0; k < samples; k++) {
+      const i = Math.floor(k * w.n / samples);
+      const clade = w.clade[i] & 7;
+      this.counts[clade]++;
+      if (!channels.length) continue;
+      const cellX = Math.min(w.gw - 1, Math.max(0, Math.floor(w.x[i] * w.gw / w.W)));
+      const cellY = Math.min(w.gh - 1, Math.max(0, Math.floor(w.y[i] * w.gh / w.H)));
+      const local = channels[clade % channels.length][cellY * w.gw + cellX];
+      signal += Math.abs(local || 0);
+    }
+    for (let i = 0; i < this.counts.length; i++) this.shares[i] = this.counts[i] / Math.max(1, samples);
+    this.rank.sort((a, b) => this.counts[b] - this.counts[a] || a - b);
+    const density = signal / Math.max(1, samples);
+    this.field = density / (0.16 + density);
+    if (this.lastTick >= 0 && w.tick > this.lastTick) {
+      const divisions = Math.max(0, w.births - this.lastBirths);
+      const birthsPerStep = divisions / (w.tick - this.lastTick);
+      const relative = birthsPerStep / Math.max(1, w.n * 0.001);
+      this.activity = this.activity * 0.65 + 0.35 * relative / (1 + relative);
+    }
+    this.lastTick = w.tick;
+    this.lastBirths = w.births;
+    const {ctx, drones, droneGain, droneFilter} = this.rig;
+    const now = ctx.currentTime;
+    const root = 55 * this.tuning[this.rank[0]];
+    drones[0].frequency.setTargetAtTime(root, now, 0.95);
+    drones[1].frequency.setTargetAtTime(root * 1.5, now, 1.08);
+    droneFilter.frequency.setTargetAtTime(170 + 660 * this.field, now, 0.36);
+    droneGain.gain.setTargetAtTime(w.n ? 0.022 + 0.019 * this.field : 0, now, 0.3);
+  }
+
+  _schedule(rig) {
+    if (this.rig !== rig || !this.enabled || this.paused || !this.world || !this.world.n) return;
+    const now = rig.ctx.currentTime;
+    if (rig.ctx.state !== 'running') return;
+    if (rig.next < now) rig.next = now + 0.015;
+    while (rig.next < now + 0.14) {
+      const beat = this.beat++;
+      const pos = beat % this.motif.length;
+      const line = this.rank[this.motif[pos]];
+      const strong = pos === 0 || pos === 4;
+      if (this.shares[line] > 0) {
+        const octave = pos === 3 || pos === 7 ? 2 : 1;
+        const pitch = 165 * this.tuning[line] * octave;
+        const amp = (strong ? 0.115 : 0.077) * (0.65 + this.shares[line] + 0.42 * this.activity);
+        this._pluck(rig, rig.next, pitch, amp, (line / 7 - 0.5) * 1.1, false);
+      }
+      if (pos === 0 || (pos === 4 && this.activity > 0.22)) {
+        this._pluck(rig, rig.next, 55 * this.tuning[this.rank[0]], 0.09, 0, true);
+      }
+      const spacing = 0.279 - this.activity * 0.09;
+      rig.next += spacing * (beat % 2 ? 0.95 : 1.05);
+    }
+  }
+
+  _pluck(rig, t, pitch, amp, pan, bass) {
+    const {ctx} = rig;
+    const osc = ctx.createOscillator();
+    const env = ctx.createGain();
+    const filter = ctx.createBiquadFilter();
+    const release = bass ? 0.52 : 0.39 + 0.18 * this.field;
+    osc.type = bass ? 'sine' : 'triangle';
+    osc.frequency.setValueAtTime(bass ? pitch * 1.45 : pitch, t);
+    if (bass) osc.frequency.exponentialRampToValueAtTime(pitch, t + 0.054);
+    env.gain.setValueAtTime(0.0001, t);
+    env.gain.exponentialRampToValueAtTime(Math.max(0.001, amp), t + (bass ? 0.012 : 0.018));
+    env.gain.exponentialRampToValueAtTime(0.0001, t + release);
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(Math.min(5000, pitch * (4.5 + this.field * 4)), t);
+    filter.frequency.exponentialRampToValueAtTime(pitch * 1.4, t + release);
+    osc.connect(filter);
+    filter.connect(env);
+    const out = ctx.createStereoPanner ? ctx.createStereoPanner() : env;
+    if (out !== env) {
+      out.pan.value = pan;
+      env.connect(out);
+    }
+    out.connect(rig.bus);
+    if (!bass) out.connect(rig.echo);
+    rig.voices.add(osc);
+    osc.onended = () => {
+      rig.voices.delete(osc);
+      osc.disconnect();
+      filter.disconnect();
+      env.disconnect();
+      if (out !== env) out.disconnect();
+    };
+    osc.start(t);
+    osc.stop(t + release + 0.015);
+  }
+}
+
+(() => {
+  'use strict';
+  const el = id => document.getElementById(id);
+  const num = new Intl.NumberFormat('de-DE');
+  const firstCanvas = el('culture'), secondCanvas = el('copy');
+  const viewA = new CultureView(firstCanvas), viewB = new CultureView(secondCanvas);
+  const audio = new CultureSound();
+  const seedInput = el('seed');
+  const levels = [1, 1.5, 2.2, 3.3, 5, 7.5, 10, 12];
+  const speeds = [1, 2, 4, 0.5];
+  let w, copy = null, mode = 'fluor', tool = '', paused = false, speed = 1;
+  let outcome = null, focus = null, zoomIndex = 0;
+  let history = [], counts = [0, 0], selectedSeed = '';
+  let specimen = null, following = false;
+  const viewer = el('stage').closest('.viewer');
+  let changed = true, lastStamp = 0, credit = 0, lastUi = 0;
+  const wrap = (v, limit) => ((v % limit) + limit) % limit;
+  const setText = (id, value) => { const v = String(value); if (el(id).textContent !== v) el(id).textContent = v; };
+  function seedFrom(label) {
+    if (/^\d{1,10}$/.test(label)) return Number(label) >>> 0;
+    let hash = 2166136261;
+    for (const c of label) hash = Math.imul(hash ^ c.codePointAt(0), 16777619);
+    return hash >>> 0;
+  }
+  function pickTool(next = '') {
+    if(next)endFollow();
+    tool = next;
+    el('stage').dataset.tool = tool;
+    for (const id of ['cut', 'feed']) el(id).setAttribute('aria-pressed', String(tool === id));
+    hint();
+    changed = true;
+  }
+  function hint(message) {
+    const defaultHint = outcome ? 'Beide Ausschnitte zeigen dieselbe Stelle. Gezählt werden die Zellen im markierten Kreis.' : 'Klicke auf ein Wesen, um sein Netz zu sehen. Mit + oder dem Mausrad zoomst du ins Feld.';
+    setText('hint', message || (tool === 'cut' ? 'Klicke auf eine dicht besiedelte Stelle. Dort beginnt der Vergleich.' : tool === 'feed' ? 'Klicke ins Feld, um dort Nahrung zuzugeben.' : defaultHint));
+  }
+  function syncControls() {
+    el('stage').classList.toggle('paired', Boolean(copy));
+    el('results').hidden = !copy;
+    el('feed').disabled = Boolean(copy);
+    el('cut').disabled = Boolean(copy);
+    el('pause').setAttribute('aria-pressed',String(paused));
+    setText('pauseText',paused ? 'Weiter' : 'Pause');
+    setText('speedText',String(speed).replace('.',',')+'×');
+    setText('status',paused ? 'Pausiert' : 'Live');
+    el('status').classList.toggle('paused',paused);
+    setText('zoomText',String(levels[zoomIndex]).replace('.',',')+'×');
+    el('zoomOut').disabled = zoomIndex === 0;
+    el('zoomIn').disabled = zoomIndex === levels.length - 1;
+    for (const b of document.querySelectorAll('[data-mode]')) {
+      b.setAttribute('aria-pressed',String(b.dataset.mode === mode));
+    }
+  }
+  function endFollow() {
+    following=false;
+    el('follow').setAttribute('aria-pressed','false');
+    setText('follow','Wesen folgen');
+  }
+  function clearSpecimen() {
+    endFollow();
+    specimen=null;
+    el('specimen').hidden=true;
+    changed=true;
+  }
+  function showIndividual(world,view,point) {
+    const limit=18*view.visibleW/Math.max(1,view.canvas.getBoundingClientRect().width);
+    let best=limit*limit, slot=-1;
+    for(let i=0;i<world.n;i++) {
+      const d=world.distance2(world.x[i],world.y[i],point.x,point.y);
+      if(d<best){best=d;slot=i;}
+    }
+    if(slot<0){clearSpecimen();hint('Hier liegt gerade kein Wesen. Klicke auf einen farbigen Punkt.');return;}
+    endFollow();
+    el('follow').hidden=Boolean(copy);
+    el('follow').disabled=false;
+    specimen={uid:world.uid[slot],world,view,slot};
+    const c=el('weightMap'),g=c.getContext('2d');
+    g.fillStyle='#131811';g.fillRect(0,0,c.width,c.height);
+    let k=slot*world.params;
+    for(const [cols,rows,offset] of [[11,8,0],[9,5,63]]){
+      for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+        const v=world.weights[k++],amount=Math.min(1,0.18+0.70*Math.sqrt(Math.abs(v)/2));
+        g.fillStyle=v<0?'rgba(78,223,193,'+amount+')':'rgba(255,164,93,'+amount+')';
+        g.fillRect(offset+i*5,j*4,4,3);
+      }
+    }
+    el('specimen').hidden=false;
+    setText('specimenName','Feldwesen '+num.format(specimen.uid)+(copy?(world===w?' · A':' · B'):''));
+    specimenInfo();hint();changed=true;
+  }
+  function currentSlot() {
+    const s=specimen;
+    if(!s || s.slot<0)return -1;
+    if(s.slot>=0 && s.slot<s.world.n && s.world.uid[s.slot]===s.uid)return s.slot;
+    s.slot=s.world.uid.subarray(0,s.world.n).indexOf(s.uid);
+    return s.slot;
+  }
+  function specimenInfo() {
+    if(!specimen)return;
+    const i=currentSlot(), world=specimen.world;
+    if(i<0){endFollow();el('follow').disabled=true;setText('specimenState','Dieses Wesen ist gestorben. Sein Netz bleibt hier sichtbar.');return;}
+    setText('specimenState','Linie '+(world.clade[i]+1)+' · Generation '+world.generation[i]+' · Energie '+world.energy[i].toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' · Alter '+num.format(world.age[i])+' Schritte');
+  }
+  function markIndividual() {
+    const i=currentSlot();if(i<0)return;
+    const {world,view} = specimen;
+    const dx=wrap(world.x[i]-view.cameraX+world.W/2,world.W)-world.W/2;
+    const dy=wrap(world.y[i]-view.cameraY+world.H/2,world.H)-world.H/2;
+    const x=view.canvas.width*(.5+dx/view.visibleW), y=view.canvas.height*(.5+dy/view.visibleH);
+    const g=view.ctx, px=view.pixelRatio || 1;
+    g.save();g.lineWidth=px;g.strokeStyle='rgba(242,245,213,.95)';
+    g.beginPath();g.arc(x,y,Math.max(7,view.zoom*2.1)*px,0,2*Math.PI);g.stroke();g.restore();
+  }
+  el('follow').onclick=()=>{
+    if(following){endFollow();return;}
+    const i=currentSlot();if(i<0||copy)return;
+    following=true;zoomIndex=levels.indexOf(10);
+    focus={x:w.x[i],y:w.y[i]};changed=true;
+    el('follow').setAttribute('aria-pressed','true');setText('follow','Verfolgung beenden');syncControls();
+  };
+  el('unselect').onclick=clearSpecimen;
+  function exitPair() {
+    clearSpecimen();
+    copy = null;
+    outcome = null;
+    history = [];
+    zoomIndex = 0;
+    focus = null;
+    pickTool();
+    syncControls();
+    changed = true;
+  }
+  function reset(label) {
+    selectedSeed = String(label || '2761').trim() || '2761';
+    seedInput.value = selectedSeed;
+    w = new World(seedFrom(selectedSeed));
+    for (let i=0;i<96;i++) w.step();
+    paused = false;
+    audio.setPaused(false);
+    credit = 0;
+    exitPair();
+    updateStats();
+  }
+  function recordCounts() {
+    if (!outcome) return;
+    const {x,y,r,start} = outcome;
+    counts = [w.countIn(x,y,r),copy.countIn(x,y,r)];
+    const point = [w.tick-start, ...counts];
+    if (!history.length || history[history.length-1][0] !== point[0]) history.push(point);
+    if (history.length > 2200) history = history.filter((_,i) => i % 2 === 0 || i === history.length-1);
+  }
+  function startPair(x,y) {
+    const r = 13, before = w.countIn(x,y,r);
+    if (before < 3) {
+      hint('Hier liegen zu wenige Zellen. Wähle für den Schnitt ein dichteres Gebiet.');
+      return;
+    }
+    clearSpecimen();
+    copy = w.clone();
+    w.cut(x,y,r,false);
+    copy.cut(x,y,r,true);
+    outcome = {x,y,r,start:w.tick,before};
+    focus = {x,y};
+    zoomIndex = 2;
+    history = [];
+    recordCounts();
+    pickTool();
+    syncControls();
+    updateStats();
+    if (paused) hint('Beide Welten sind vorbereitet. Mit „Weiter“ beginnt die Erholung.');
+  }
+  function setPause(value) {
+    paused = value;
+    if(outcome)recordCounts();
+    credit = 0;
+    audio.setPaused(paused);
+    syncControls();
+    hint();
+    changed = true;
+  }
+  function zoomTo(index, position = null) {
+    index = Math.max(0,Math.min(levels.length-1,index));
+    if (index === zoomIndex) return;
+    const previous = levels[zoomIndex], next = levels[index];
+    if (index === 0) {endFollow();focus=null;}
+    else {
+      let centre = focus || {x:w.W/2,y:w.H/2};
+      if (position) {
+        let dx = wrap(position.x-centre.x+w.W/2,w.W)-w.W/2;
+        let dy = wrap(position.y-centre.y+w.H/2,w.H)-w.H/2;
+        centre = {x:wrap(centre.x+dx*(1-previous/next),w.W),y:wrap(centre.y+dy*(1-previous/next),w.H)};
+      } else if (!focus && outcome) centre = {x:outcome.x,y:outcome.y};
+      focus = centre;
+    }
+    zoomIndex=index;
+    syncControls();
+    changed=true;
+  }
+  function plot() {
+    const c = el('plot'), rc = c.getBoundingClientRect();
+    if (rc.width < 1 || rc.height < 1) return;
+    const dpr=Math.min(window.devicePixelRatio || 1,2);
+    const pw=Math.round(rc.width*dpr), ph=Math.round(rc.height*dpr);
+    if(c.width!==pw || c.height!==ph){ c.width=pw; c.height=ph; }
+    const g=c.getContext('2d');
+    g.setTransform(dpr,0,0,dpr,0,0);
+    g.clearRect(0,0,rc.width,rc.height);
+    const pad=3, width=rc.width-pad*2, height=rc.height-pad*2;
+    const end=Math.max(16, history.length ? history[history.length-1][0] : 0);
+    let peak=1; for (const p of history) peak=Math.max(peak,p[1],p[2]);
+    g.lineWidth=1;
+    g.strokeStyle='rgba(200,212,193,.13)';
+    g.beginPath(); for(const f of [.25,.5,.75,1]) {g.moveTo(pad,pad+f*height);g.lineTo(pad+width,pad+f*height);}g.stroke();
+    for(const i of [1,2]) {
+      g.strokeStyle=i===1?'#c5ee80':'#c7a7fa';
+      g.setLineDash(i===1?[]:[3,2]);
+      g.lineWidth=1.6;g.beginPath();
+      for(let j=0;j<history.length;j++){
+        const p = history[j], x=pad+width*p[0]/end, y=pad+height*(1-p[i]/peak);
+        if(j===0)g.moveTo(x,y);else g.lineTo(x,y);
+      }
+      g.stroke();
+    }
+    g.setLineDash([]);
+  }
+  function updateStats() {
+    specimenInfo();
+    setText('population',num.format(w.n));
+    setText('generation',num.format(w.maxGeneration));
+    setText('births',num.format(w.births));
+    setText('deaths',num.format(w.deaths));
+    setText('tick',num.format(w.tick));
+    setText('params',num.format(w.params));
+    if (!outcome) return;
+    setText('countA',num.format(counts[0]));
+    setText('countB',num.format(counts[1]));
+    setText('elapsed',num.format(w.tick-outcome.start));
+    if(el('removed'))setText('removed',num.format(outcome.before));
+    plot();
+  }
+  function bindCanvas(canvas, view) {
+    let drag=null;
+    canvas.addEventListener('pointerdown',e=>{
+      if(e.button!==0 || drag)return;
+      drag={id:e.pointerId,x:e.clientX,y:e.clientY,base:focus || {x:w.W/2,y:w.H/2},moved:false};
+      canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener('pointermove',e=>{
+      if(!drag || drag.id!==e.pointerId)return;
+      const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+      if(Math.abs(dx)+Math.abs(dy)>5)drag.moved=true;
+      if(!drag.moved || tool || !zoomIndex)return;
+      if(following)endFollow();
+      const r=canvas.getBoundingClientRect(),zoom=levels[zoomIndex];
+      focus={x:wrap(drag.base.x-dx/r.width*(view.visibleW || w.W/zoom),w.W),y:wrap(drag.base.y-dy/r.height*(view.visibleH || w.H/zoom),w.H)};
+      changed=true;
+    });
+    canvas.addEventListener('pointercancel',()=>{drag=null;});
+    canvas.addEventListener('pointerup',e=>{
+      if(!drag || drag.id!==e.pointerId)return;
+      const moved=drag.moved; drag=null;
+      if(moved)return;
+      const pt=view.toWorld(e.clientX,e.clientY);
+      if(!pt)return;
+      if(!tool)showIndividual(view===viewA?w:copy,view,pt);
+      else if(tool==='cut')startPair(pt.x,pt.y);
+      else if(tool==='feed'){
+        w.feed(pt.x,pt.y,10);
+        pickTool();
+        hint('Nahrung zugegeben. Unter „Nahrung“ siehst du, wie sie sich verteilt.');
+      }
+    });
+    canvas.addEventListener('dblclick',()=>{if(!tool)zoomTo(0);});
+    let wheelAt=-Infinity;
+    canvas.addEventListener('wheel',e=>{
+      if(!e.deltaY)return;
+      e.preventDefault();
+      if(performance.now()-wheelAt<110)return;
+      wheelAt=performance.now();
+      zoomTo(zoomIndex+(e.deltaY<0?1:-1),view.toWorld(e.clientX,e.clientY));
+    },{passive:false});
+  }
+  el('cut').onclick=()=>pickTool(tool==='cut'?'':'cut');
+  el('feed').onclick=()=>pickTool(tool==='feed'?'':'feed');
+  el('exit').onclick=()=>{exitPair();hint('Die Kultur mit erhaltener Spur läuft als Einzelansicht weiter.');};
+  el('pause').onclick=()=>setPause(!paused);
+  el('speed').onclick=()=>{speed=speeds[(speeds.indexOf(speed)+1)%speeds.length];syncControls();};
+  el('zoomIn').onclick=()=>zoomTo(zoomIndex+1);
+  el('zoomOut').onclick=()=>zoomTo(zoomIndex-1);
+  el('sound').onclick=async()=>{
+    const button=el('sound');
+    button.disabled=true;
+    try {
+      await audio.setEnabled(!audio.enabled);
+      audio.setPaused(paused);
+      button.setAttribute('aria-pressed',String(audio.enabled));
+      setText('soundText',audio.enabled?'Klang an':'Klang aus');
+    } catch {
+      hint('Audio ist in diesem Browser gerade nicht verfügbar.');
+    } finally { button.disabled=false; }
+  };
+  function setProjection(on) {
+    viewer.classList.toggle('projecting',on);
+    el('project').setAttribute('aria-pressed',String(on));
+    setText('project',on?'Zurück':'Bild füllen');
+    changed=true;
+  }
+  el('project').onclick=async()=>{
+    const on=!viewer.classList.contains('projecting');
+    setProjection(on);
+    try {
+      if(on && viewer.requestFullscreen)await viewer.requestFullscreen();
+      if(!on && document.fullscreenElement===viewer)await document.exitFullscreen();
+    } catch {}
+  };
+  document.addEventListener('fullscreenchange',()=>{
+    if(!document.fullscreenElement)setProjection(false);
+  });
+  for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>{mode=b.dataset.mode;syncControls();changed=true;};
+  el('seedForm').addEventListener('submit',e=>{e.preventDefault();reset(seedInput.value);});
+  el('random').onclick=()=>{reset(String(crypto.getRandomValues(new Uint32Array(1))[0]));};
+  document.addEventListener('keydown',e=>{
+    if(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.ctrlKey || e.metaKey || e.altKey)return;
+    if(e.code==='Space' && (e.target===document.body || e.target.tagName==='CANVAS')){e.preventDefault();setPause(!paused);}
+    if(e.key==='Escape'){if(viewer.classList.contains('projecting'))setProjection(false);else if(tool)pickTool(); else if(copy)exitPair();}
+  });
+  bindCanvas(firstCanvas,viewA);bindCanvas(secondCanvas,viewB);
+  function render() {
+    if(following) {
+      const i=currentSlot();
+      if(i>=0)focus={x:w.x[i],y:w.y[i]};else endFollow();
+    }
+    const options={mode,cut:outcome,focus:zoomIndex && focus ? {...focus,zoom:levels[zoomIndex]} : null};
+    viewA.draw(w,options);
+    if(copy)viewB.draw(copy,options);
+    if(specimen)markIndividual();
+    changed=false;
+  }
+  function frame(stamp) {
+    const elapsed=lastStamp ? Math.min(stamp-lastStamp,150) : 0;
+    lastStamp=stamp;
+    if(!paused && !document.hidden){
+      credit=Math.min(4,credit+elapsed*0.024*speed);
+      const start=performance.now();
+      while(credit>=1){
+        w.step();
+        if(copy){copy.step();if((w.tick-outcome.start)%4===0)recordCounts();}
+        credit--;changed=true;
+        if(performance.now()-start>17)break;
+      }
+    }
+    if(changed)render();
+    if(stamp-lastUi>180){updateStats();if(audio.enabled)audio.update(w);lastUi=stamp;}
+    requestAnimationFrame(frame);
+  }
+  new ResizeObserver(()=>{changed=true;if(outcome)plot();}).observe(el('stage'));
+  document.addEventListener('visibilitychange',()=>{credit=0;lastStamp=0;audio.setPaused(paused || document.hidden);});
+  reset(seedInput.value || '2761');
+  render();
+  requestAnimationFrame(frame);
+})();
+
+</script>
+</body>
+</html>

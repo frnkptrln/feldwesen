@@ -1,1 +1,42 @@
-# feldwesen
+# Feldwesen
+
+Cells leave chemical traces for others to follow. At a distance their paths look like a single current. Zoom in to see the cells that make it, or open a gap and watch what crosses.
+
+[Enter the colony](https://frnkptrln.github.io/feldwesen/) · [Watch the film](https://frnkptrln.github.io/feldwesen/film/) · [Get the Apple Silicon edition](https://github.com/frnkptrln/feldwesen/releases)
+
+## At the microscope
+
+The browser edition opens with 8,500 founders from eight lineages and advances 96 steps before the first view. The controls are in German. Scroll over a point to zoom in, drag the magnified view to pan, or click a cell and choose **Wesen folgen** to follow it. **Klang** turns on a score driven by the colony. Fluorescence shows sampled movements and chemical gradients. The cell outlines and inclusions are part of the rendering.
+
+To compare two possible futures, choose **Schnittversuch starten** and click a populated area. The simulation copies the world and removes the same cells from both dishes. One keeps the chemical traces inside the cut and the other loses them. The graph counts the cells that return to the opening in each dish.
+
+## Two editions
+
+| | Browser | Apple Silicon |
+| --- | --- | --- |
+| Network per cell | 10 inputs, 8 hidden units, 5 outputs. 133 floating-point weights and biases | 16 inputs, hidden layers of 96 and 80, 8 outputs. 10,040 signed 8-bit weights and biases |
+| Population | 8,500 founders, up to 18,000 live cells | 4,000 by default, with presets up to 400,000 |
+| Shared environment | Regrowing food and four chemical channels | Regrowing food and three signed chemical channels |
+| Distinct features | Paired cut, tracking one cell, sonification | GPU simulation, feeding and cutting with a brush |
+
+The browser founders start with independently perturbed responses to food and signals. In both editions a dividing cell passes a mutated copy of its network to its offspring. There is no training phase. In the largest Metal culture, the cell networks occupy 4,016,000,000 bytes before fields, state and rendering buffers. Each step evaluates a cohort of networks. Every live cell moves and interacts with its surroundings on every step.
+
+## Run and build
+
+Open `index.html` directly in a modern browser. The complete browser simulation, its controls and its sound are contained in that file. The accompanying [film page](./film/) is separate.
+
+To edit the browser edition, work in `web/`. Rebuild the single-file edition and run the simulation checks from the repository root. Python 3 and Node.js use only their standard libraries here.
+
+```sh
+python3 build.py
+node tests/paired-cut.cjs
+node tests/trails.cjs
+```
+
+The native edition uses Swift, AppKit and Metal. On an Apple Silicon Mac running macOS 13 or newer with Xcode Command Line Tools installed, use the included source launcher.
+
+```sh
+./native/Feldwesen-starten.command
+```
+
+To build the downloadable ZIP, run `./native/build-app.sh`. The bundled app is ad hoc signed and has no Apple notarization. The ZIP also contains the Swift and Metal sources. The [native guide](./native/LIESMICH.md) lists controls, memory use and self-test options.

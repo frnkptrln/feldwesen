@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#121511">
+<title>Feldwesen · Atlas neuronaler Kolonien</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #111410;
+  --panel: #191c18;
+  --edge: #343a30;
+  --fine: #2c3128;
+  --ink: #f0f2e9;
+  --muted: #b5bcae;
+  --quiet: #a0a996;
+  --lime: #dcf980;
+  --lilac: #caacff;
+  --sans: Geist, Inter, "Helvetica Neue", Arial, sans-serif;
+  --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-family: var(--sans);
+}
+* { box-sizing: border-box; }
+body { min-height: 100vh; margin: 0; color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased; }
+button, input { font: inherit; }
+button { cursor: pointer; }
+button, input, summary { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, input:focus-visible, summary:focus-visible, canvas:focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }
+button:disabled { opacity: .45; cursor: default; }
+[hidden] { display: none !important; }
+svg { display: block; }
+button svg { width: 15px; height: 15px; flex: 0 0 15px; }
+.frame { max-width: 1690px; margin: 0 auto; padding: 0 clamp(16px,3.1vw,52px) 24px; }
+.masthead { display:flex; align-items:center; justify-content:space-between; gap:20px; padding: clamp(19px,3.2vh,34px) 0 clamp(20px,3.1vh,34px); }
+.brand { display:flex; align-items:center; gap:16px; }
+.brand-mark { width:58px; height:58px; border-radius:15px; background:var(--lime); color:#202617; display:grid; place-items:center; }
+.brand-mark svg {width:43px; height:43px;}
+h1,h2,p { margin:0; }
+h1 { font-weight:590; font-size:clamp(36px,4.1vw,66px); letter-spacing:-.084em; line-height:.95; }
+.subtitle { font-size:clamp(13px,1.05vw,16px); color:var(--muted); margin-top:9px; letter-spacing:.005em; }
+.button { display:inline-flex; align-items:center; justify-content:center; gap:8px; white-space:nowrap; padding:8px 12px; min-height:35px; background:var(--panel); border:1px solid var(--edge); border-radius:6px; color:var(--ink); font-size:13px; font-weight:520; transition:background .13s,border-color .13s; }
+.button:not(:disabled):hover { border-color:#69725f; background:#30362c; }
+.button.subtle { background:transparent; }
+.button.subtle:hover { background:#282d24; }
+.button[aria-pressed="true"]:not(.transport) { background:#343d25; color:var(--lime); border-color:#67764d; }
+.sound-icon .waves { display:none; }
+#sound[aria-pressed="true"] .mute { display:none; }
+#sound[aria-pressed="true"] .waves { display:block; }
+.workspace { display:grid; grid-template-columns:minmax(0,1fr) clamp(265px,21vw,335px); gap:16px; align-items:start; }
+.viewer { position:relative; min-width:0; border:1px solid var(--edge); border-radius:13px; overflow:hidden; background:var(--panel); }
+.viewer-head { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:55px; padding:9px 15px; }
+.viewer-title, .section-head { display:flex; align-items:center; gap:8px; font-weight:570; letter-spacing:-.035em; }
+.viewer-title { font-size:18px; }
+.viewer-title svg { color:var(--lime); }
+.modes { display:flex; flex-wrap:wrap; align-items:center; gap:2px; padding:3px; background:#11140f; border:1px solid #30362b; border-radius:7px; }
+.modes button { border:0; box-shadow:none; font-size:12px; font-weight:550; padding:5px 9px; min-height:26px; color:var(--muted); background:transparent; border-radius:4px; }
+.modes button:hover { color:var(--ink); }
+.modes button[aria-pressed="true"] { background:#353b30; color:var(--ink); box-shadow:0 1px 4px #0003; }
+#stage { position:relative; display:grid; grid-template-columns:minmax(0,1fr); background:#060909; border-block:1px solid var(--edge); }
+.lens { position:relative; isolation:isolate; min-width:0; overflow:hidden; background:#040706; }
+.lens canvas { display:block; width:100%; height:auto; aspect-ratio:420/250; max-height:min(69vh,820px); touch-action:manipulation; }
+#stage:has(#zoomOut:not(:disabled)) canvas { touch-action:none; cursor:grab; }
+#stage:has(#zoomOut:not(:disabled)) canvas:active { cursor:grabbing; }
+#stage[data-tool="cut"] canvas,#stage[data-tool="feed"] canvas { cursor:crosshair; }
+.lens-b { display:none; }
+#stage.paired { grid-template-columns:repeat(2,minmax(0,1fr)); gap:1px; background:var(--edge); }
+#stage.paired .lens-b { display:block; }
+#stage.paired canvas { aspect-ratio:1.25; }
+.slide-tag { position:absolute; left:13px; top:13px; z-index:2; display:inline-flex; gap:7px; align-items:center; padding:5px 8px; color:#e8ecdf; background:#0a0d0be8; border:1px solid #3e4939; border-radius:4px; font:10px/1.2 var(--mono); pointer-events:none; }
+.slide-tag::before { content:""; height:5px; width:5px; flex:none; background:#abb89e; border-radius:100%; }
+.lens-a .pair-name { display:none; }
+.paired .lens-a .pair-name { display:inline; }
+.paired .lens-a .solo-name { display:none; }
+.paired .lens-a .slide-tag::before { background:var(--lime); }
+.lens-b .slide-tag::before { background:var(--lilac); }
+.zoom { position:absolute; z-index:3; bottom:10px; right:10px; display:flex; align-items:center; height:29px; border-radius:5px; overflow:hidden; border:1px solid #48513f; background:#10140fed; color:var(--ink); }
+.zoom button { padding:0; width:28px; height:27px; color:var(--ink); border:0; background:transparent; font:17px var(--mono); }
+.zoom button:not(:disabled):hover { background:#39452d; }
+#zoomText { text-align:center; min-width:26px; color:var(--muted); font:10px var(--mono); }
+.canvas-state { display:flex; align-items:center; gap:11px; min-height:50px; padding:8px 15px; }
+.live { display:inline-flex; flex-shrink:0; align-items:center; gap:6px; color:var(--lime); font:11px var(--mono); }
+.live::before { content:""; width:6px; height:6px; border-radius:50%; background:currentColor; box-shadow:0 0 8px #dafa8150; }
+body:has(#pause[aria-pressed="true"]) .live { color:var(--muted); }
+.tick-label { border-left:1px solid var(--edge); padding-left:11px; color:var(--quiet); font:11px var(--mono); white-space:nowrap; }
+#tick { color:var(--muted); font-variant-numeric:tabular-nums; }
+.transport-group { margin-left:auto; display:flex; gap:5px; }
+.transport { min-height:31px; padding:6px 9px; font-size:12px; border-radius:5px; background:#242920; }
+.pause-icon { width:10px; height:10px; position:relative; }
+.pause-icon::before,.pause-icon::after { content:""; position:absolute; background:currentColor; width:3px; height:10px; top:0; left:1px; }
+.pause-icon::after { left:6px; }
+#pause[aria-pressed="true"] .pause-icon::before { height:0; width:0; left:1px; top:0; background:none; border:5px solid transparent; border-right:0; border-left:8px solid currentColor; }
+#pause[aria-pressed="true"] .pause-icon::after { display:none; }
+#speed { min-width:50px; font-family:var(--mono); }
+.hint { color:var(--muted); font-size:13px; line-height:1.55; min-height:23px; padding:10px 3px 0; }
+.rail { display:flex; flex-direction:column; gap:11px; }
+.module { background:var(--panel); border:1px solid var(--edge); border-radius:12px; padding:16px; }
+.section-head { font-size:17px; line-height:1.2; margin-bottom:13px; }
+.section-head svg { width:17px; height:17px; color:var(--muted); flex:none; }
+.big-stat .value { display:block; font:520 clamp(35px,3.1vw,52px)/1 var(--sans); font-variant-numeric:tabular-nums; letter-spacing:-.075em; }
+.for-pair {display:none;} body:has(#stage.paired) .for-pair {display:inline;}
+.big-stat .caption { display:block; margin-top:4px; font-size:12px; color:var(--muted); }
+dl { margin: 12px 0 0; display:grid; grid-template-columns:minmax(95px,1fr) auto; gap:7px 10px; border-top:1px solid var(--fine); padding-top:12px; font-size:12px; }
+dt { color:var(--muted); }
+dd { margin:0; color:var(--ink); font:12px var(--mono); font-variant-numeric:tabular-nums; }
+.module p { color:var(--muted); font-size:13px; line-height:1.45; }
+.module .section-head + p { margin-top:-4px; }
+.experiment .primary { width:100%; justify-content:center; border-color:var(--lime); color:#202619; background:var(--lime); font-weight:650; margin-top:13px; }
+.experiment .primary:not(:disabled):hover { background:#e7ffa3; border-color:#e7ffa3; }
+.experiment .primary[aria-pressed="true"] { background:#40512d; border-color:#9fb86c; color:var(--lime); }
+#cut::before { content:""; display:block; width:12px; height:12px; border:1px dashed currentColor; border-radius:50%; }
+#feed { width:100%; margin-top:7px; }
+#results { margin-top:13px; border-top:1px solid var(--fine); padding-top:11px; }
+.results-head { display:flex; justify-content:space-between; align-items:baseline; gap:6px; color:var(--muted); font-size:12px; margin-bottom:8px; }
+#elapsed { font-family:var(--mono); }
+#plot { display:block; width:100%; height:55px; background:#11150f; border-radius:4px; }
+.readouts { margin:8px 0; display:flex; justify-content:space-between; flex-wrap:wrap; gap:5px; font-size:11px; }
+.readouts span { display:inline-flex; align-items:center; gap:4px; color:var(--muted); }
+.readouts span::before { content:""; width:6px; height:6px; border-radius:2px; background:var(--lime); }
+.readouts span:nth-child(2)::before { background:var(--lilac); }
+.readouts b { font:11px var(--mono); color:var(--ink); }
+#exit { width:100%; }
+.seed-form { display:flex; gap:6px; margin-top:6px; }
+.seed-form input { min-width:0; width:100%; height:34px; border-radius:5px; border:1px solid var(--edge); background:#11140f; padding:0 8px; color:var(--ink); font:13px var(--mono); }
+.seed-form .button { min-height:34px; height:34px; }
+#random { width:34px; flex-shrink:0; padding:0; }
+.seed-label { font-size:12px; color:var(--muted); }
+details { margin-top:14px; border-top:1px solid var(--edge); }
+summary { font-size:13px; padding:13px 0 0; color:var(--muted); cursor:pointer; width:fit-content; }
+details p { max-width:76ch; font-size:13px; line-height:1.6; margin:8px 0; color:var(--muted); }
+@media (min-width:1380px) { .workspace { gap:20px; } .module { padding:19px; } .rail { gap:13px; } .viewer-head { min-height:61px; } }
+@media (max-width:910px) { .frame { padding-inline:14px; } .workspace { grid-template-columns:minmax(0,1fr) 247px; gap:10px; } .viewer-head { padding:8px 10px; gap:6px; } .modes button { padding:5px 6px; } .module { padding:13px; } .viewer-title { font-size:16px; } .rail {gap:9px;} }
+@media (max-width:730px) { .workspace { grid-template-columns:1fr; gap:10px; } .rail { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; } .rail .seed-module { grid-column:1/-1; } .seed-form { max-width:520px; } .brand {gap:11px;} .brand-mark {width:49px;height:49px;border-radius:12px;} .brand-mark svg {width:37px;height:37px;} .masthead {padding:20px 0;} .slide-tag {left:8px;top:8px;} }
+@media (max-width:500px) { .frame { padding:0 9px 18px; } .masthead {gap:6px;}.brand {gap:9px;}.brand-mark {width:41px;height:41px;border-radius:10px;} .brand-mark svg {width:32px;height:32px;} h1 { font-size:36px; } .subtitle {font-size:11px;margin-top:5px;} #sound {font-size:11px;min-height:31px;padding:6px 8px;gap:5px;} .viewer-title { font-size:15px; gap:5px; } .viewer-title svg { width:15px; } .viewer-head { min-height:46px; padding:6px 7px; } .modes {padding:2px;gap:0;} .modes button {font-size:11px;min-height:25px;padding:5px 6px;} .canvas-state {min-height:44px;padding:5px 8px;gap:6px;} .tick-label {padding-left:6px;font-size:10px;} .transport {padding:5px 6px;font-size:11px;gap:5px;} #speed {min-width:42px;} .module {padding:12px;} .hint {font-size:12px;} .rail {gap:7px;} .section-head {font-size:15px;} .module p {font-size:12px;} .rail .experiment {grid-column:1/-1;grid-row:1;} .rail .seed-module {grid-column:auto;} .seed-form {flex-wrap:wrap;} .seed-form input {flex:1 1 100%;} .readouts {justify-content:flex-start;gap:13px;} .slide-tag {font-size:9px;} #stage.paired {grid-template-columns:1fr;} #stage.paired canvas {aspect-ratio:2.1;} }
+@media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
+
+.specimen {display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:12px;margin:10px 0 0;padding:12px 15px;border:1px solid var(--edge);border-radius:8px;background:var(--panel)}
+.specimen[hidden]{display:none}.specimen h3{font-size:15px;font-weight:600;margin:0 0 4px}.specimen p{font-size:12px;line-height:1.5;color:var(--muted);margin:0}.specimen figure{margin:0;display:flex;align-items:center;gap:8px}.specimen figcaption{font:11px/1.4 var(--mono);color:var(--muted)}.specimen canvas{width:107px;height:36px;image-rendering:pixelated}.specimen .button{padding:3px 8px;min-height:28px;font-size:16px}
+@media(max-width:600px){.specimen{grid-template-columns:1fr auto}.specimen figure{grid-row:2;grid-column:1/-1}.specimen .button{grid-column:2;grid-row:1;align-self:start}}
+@media(max-width:540px) {
+  .viewer-head { flex-wrap:wrap; justify-content:flex-start }
+  .viewer-title { flex:1 }
+  .modes { max-width:100% }
+}
+@media(max-width:380px) { .viewer-head .modes { flex-basis:100%; } }
+
+.specimen .follow{margin-top:7px;font-size:11px;min-height:25px;padding:3px 8px}
+.viewer.projecting{position:fixed;inset:0;z-index:20;border:0;border-radius:0;display:flex;flex-direction:column;background:#060909}
+.viewer.projecting .viewer-head{display:none}
+.viewer.projecting #stage{flex:1;min-height:0;display:grid}
+.viewer.projecting .lens{height:100%}
+.viewer.projecting #stage canvas{width:100%;height:100%;aspect-ratio:auto;max-height:none}
+.viewer.projecting .canvas-state{background:#0b100d;flex-shrink:0;min-height:38px}
+.viewer.projecting .slide-tag{opacity:.8}
+body:has(.projecting){overflow:hidden}
+@media(max-width:730px){#stage.paired .lens{min-height:0}}
+</style>
+</head>
+<body>
+<div class="frame">
+<header class="masthead">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M7.7 32.5c-3.7-4 .6-10.2 4.9-13.7 3.8-3 6.4-3.5 8.7-8.2 1.8-3.9 5.5-6.7 10.1-5.2 5.7 1.9 8 8.8 5.1 15.5-2.4 5.5-4.9 5.9-8.5 9.5-3.2 3.2-5 6.4-10.1 6.8-3.8.3-7.7-1.7-10.2-4.7Z" stroke-width="1.5"/><path d="M12 29c-1.8-2.9.6-6.5 3.8-8.5 3-1.8 6.4-3.7 7.6-7.2 1-3.1 3.4-4.9 6.4-3.5 3.6 1.8 4.6 6.6 2.4 10.1-1.9 2.9-5.2 3.5-7.7 6.3-2.6 2.9-3.6 5.4-7.2 5.3-2.1 0-4.1-1-5.3-2.5Z" stroke-width="1.4"/><circle cx="17.8" cy="25.9" r="2.4" fill="currentColor" stroke="none"/><circle cx="28.4" cy="15.7" r="2" fill="currentColor" stroke="none"/></svg></div>
+    <div><h1>Feldwesen</h1><p class="subtitle">Ein lebender Atlas neuronaler Kolonien</p></div>
+  </div>
+  <button id="sound" type="button" class="button subtle" aria-pressed="false" title="Klang der Kultur ein- oder ausschalten"><svg class="sound-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2 8h3l4-3v10l-4-3H2z"/><path class="mute" d="m13 8 4 4m0-4-4 4"/><path class="waves" d="M12 7q3 3 0 6m3-9q6 6 0 12"/></svg><span id="soundText">Klang aus</span></button>
+</header>
+<main class="workspace">
+  <div class="optics">
+    <section class="viewer" aria-label="Lebende Kultur">
+      <div class="viewer-head">
+        <h2 class="viewer-title"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M2 7V3h4m8 0h4v4M2 13v4h4m8 0h4v-4"/><circle cx="10" cy="10" r="3.7"/><circle cx="10" cy="10" r="1" fill="currentColor" stroke="none"/></svg>Mikroskop</h2>
+        <div class="modes" role="group" aria-label="Ansicht"><button type="button" data-mode="fluor" aria-pressed="true">Fluoreszenz</button><button type="button" data-mode="culture" aria-pressed="false">Kultur</button><button type="button" data-mode="signals" aria-pressed="false">Signalspuren</button><button type="button" data-mode="energy" aria-pressed="false">Nahrung</button></div>
+      </div>
+      <div id="stage">
+        <div class="lens lens-a"><canvas id="culture" aria-label="Simulation der neuronalen Kolonie"></canvas><span id="labelA" class="slide-tag"><span class="solo-name">Lebendkultur</span><span class="pair-name">A · Spur erhalten</span></span></div>
+        <div class="lens lens-b"><canvas id="copy" aria-label="Vergleichskultur mit gelöschten Signalspuren"></canvas><span id="labelB" class="slide-tag">B · Spur gelöscht</span></div>
+        <div class="zoom" role="group" aria-label="Vergrößerung"><button id="zoomOut" type="button" aria-label="Herauszoomen" title="Herauszoomen">−</button><span id="zoomText" aria-live="polite">1×</span><button id="zoomIn" type="button" aria-label="Hineinzoomen" title="Hineinzoomen">+</button></div>
+      </div>
+      <div class="canvas-state">
+        <span class="live" id="status">Live</span><span class="tick-label">Schritt <span id="tick">0</span></span>
+        <div class="transport-group"><button id="project" class="button transport" type="button" aria-pressed="false" title="Mikroskop bildfüllend anzeigen">Bild füllen</button><button id="pause" type="button" class="button transport" aria-pressed="false"><i class="pause-icon" aria-hidden="true"></i><span id="pauseText">Pause</span></button><button id="speed" class="button transport" type="button" title="Simulationsgeschwindigkeit ändern"><span id="speedText">1×</span></button></div>
+      </div>
+    </section>
+    <div id="specimen" class="specimen" hidden><div><h3 id="specimenName">Feldwesen</h3><p id="specimenState"></p><button type="button" id="follow" class="button follow" aria-pressed="false">Wesen folgen</button></div><figure title="Jedes Quadrat zeigt einen Netzparameter. Türkis bedeutet negativ, Orange positiv. Je heller die Farbe, desto größer der Betrag."><canvas id="weightMap" width="107" height="36" aria-label="Gewichte der zwei Netzschichten"></canvas><figcaption>133 Netzparameter<br>− türkis · + orange</figcaption></figure><button id="unselect" type="button" class="button" aria-label="Einzelbeobachtung schließen" title="Einzelbeobachtung schließen">×</button></div>
+    <p id="hint" class="hint" aria-live="polite">Die Farben zeigen acht Abstammungslinien.</p>
+    <details><summary>Wie die Kultur funktioniert</summary><p id="modelText">Jede der 8.500 Gründerzellen hat ein eigenes Netz mit 133 Gewichten und Biaswerten. Acht Ausgangslinien starten mit einer Veranlagung, auf chemische Spuren zu reagieren. Jedes Netz bekommt eigene zufällige Abweichungen. Seine zehn Eingänge erfassen unter anderem lokale Unterschiede in Nahrung und Signalen, die eigene Energie und einen Gedächtniswert. Es beeinflusst Drehung, Tempo, Signalabgabe und die Energieschwelle für eine Teilung. Bei der Teilung erbt der Nachwuchs eine mutierte Kopie.</p>
+<p>Die Farbe eines Wesens steht für seine Abstammungslinie. In „Signalspuren“ zeigen vier Farben die vier chemischen Kanäle. Unter „Nahrung“ siehst du die nachwachsende Ressource. Die Welt ist an den Rändern verbunden. Beim Öffnen sind 96 Schritte bereits durchlaufen. Derselbe Startwert wiederholt denselben Verlauf, solange du gleich eingreifst.</p>
+<p>In der Fluoreszenz siehst du die jüngsten gemessenen Positionen als Leuchtspuren. Die farbigen Felder beruhen auf den Signalstoffen. Bei hoher Vergrößerung werden Zellhüllen und Einschlüsse als grafische Interpretation der simulierten Wesen sichtbar.</p>
+<p>Der Ton übersetzt die Häufigkeit der Linien in eine Tonfolge, Teilungen in Akzente und die Stärke der Feldsignale in die Helligkeit des Grundtons.</p></details>
+  </div>
+  <aside class="rail" aria-label="Kultur untersuchen">
+    <section class="module">
+      <h2 class="section-head">Beobachtung</h2>
+      <div class="big-stat"><span class="value" id="population">0</span><span class="caption">lebende Feldwesen<span class="for-pair"> in Kultur A</span></span></div>
+      <dl><dt>Höchste Generation</dt><dd id="generation">0</dd><dt>Geburten</dt><dd id="births">0</dd><dt>Todesfälle</dt><dd id="deaths">0</dd><dt>Parameter je Netz</dt><dd id="params">–</dd></dl>
+    </section>
+    <section class="module experiment">
+      <h2 class="section-head">Eingriffe</h2>
+      <p>Schneide eine Lücke in zwei Kopien derselben Kultur. In einer Kopie löschst du auch die Signalspuren. Die Nahrung bleibt in beiden erhalten.</p>
+      <button type="button" id="cut" class="button primary" aria-pressed="false">Schnittversuch starten</button>
+      <button type="button" id="feed" class="button subtle" aria-pressed="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>Nahrung setzen</button>
+      <div id="results" hidden>
+        <div class="results-head"><strong>Wesen in der Lücke</strong><span>nach <span id="elapsed">0</span> Schritten</span></div>
+        <canvas id="plot" aria-label="Verlauf der Wiederbesiedlung in beiden Kopien"></canvas>
+        <div class="readouts"><span>Mit Spur <b id="countA">0</b></span><span>Gelöscht <b id="countB">0</b></span></div>
+        <p style="font-size:11px;margin:0 0 9px">Je <b id="removed">0</b> Wesen beim Schnitt entfernt.</p>
+        <button type="button" id="exit" class="button subtle">Vergleich beenden</button>
+      </div>
+    </section>
+    <section class="module seed-module">
+      <h2 class="section-head">Kultur ansetzen</h2>
+      <label class="seed-label" for="seed">Startwert</label>
+      <form id="seedForm" class="seed-form"><input id="seed" type="text" autocomplete="off" spellcheck="false" value="2761"><button type="submit" class="button" title="Kultur mit diesem Startwert neu ansetzen">Starten</button><button type="button" class="button" id="random" aria-label="Kultur mit zufälligem Startwert ansetzen" title="Zufällige Kultur ansetzen"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="3"/><g fill="currentColor" stroke="none"><circle cx="5" cy="5" r="1.1"/><circle cx="11" cy="5" r="1.1"/><circle cx="8" cy="8" r="1.1"/><circle cx="5" cy="11" r="1.1"/><circle cx="11" cy="11" r="1.1"/></g></svg></button></form>
+    </section>
+  </aside>
+</main>
+</div>
+<script>/*INJECT_ENGINE*/</script>
+<script>/*INJECT_RENDER*/</script>
+<script>/*INJECT_APP*/</script>
+</body>
+</html>
