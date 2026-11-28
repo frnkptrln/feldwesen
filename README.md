@@ -42,3 +42,7 @@ The native edition uses Swift, AppKit and Metal. On an Apple Silicon Mac running
 ```
 
 To build the downloadable ZIP, run `./native/build-app.sh`. The bundled app is ad hoc signed and has no Apple notarization. The ZIP also contains the Swift and Metal sources. The [native guide](./native/LIESMICH.md) lists controls, memory use and self-test options.
+
+## Publishing
+
+The website is served from the root of `gh-pages`. For a web release, advance that branch to the reviewed `main` commit in GitHub. The public-site check compares the browser edition, film page, poster and video with the deployed files. The Mac release uses the version in `native/Info.plist`.
