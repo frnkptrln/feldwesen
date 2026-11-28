@@ -64,8 +64,8 @@
         caption: 'Eine violette Schleife und ein türkisfarbener Strom aus Zellen. Die Musik folgt den Abstammungslinien der Kolonie. 20 Sekunden, mit Ton.'
       }
     };
-    function showLanguage() {
-      const lang = new URL(location.href).searchParams.get('lang') === 'de' ? 'de' : 'en';
+    function showLanguage(language = new URL(location.href).searchParams.get('lang')) {
+      const lang = language === 'de' ? 'de' : 'en';
       const text = pages[lang];
       document.documentElement.lang = lang;
       document.querySelector('meta[name="description"]').content = text.description;
@@ -90,12 +90,13 @@
     navLanguages.addEventListener('click', event => {
       const link = event.target.closest('a');
       if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-      if (location.protocol === 'file:') return;
       event.preventDefault();
-      if (location.href !== link.href) history.pushState(null, '', link.href);
-      showLanguage();
+      if (location.href !== link.href) {
+        try { history.pushState(null, '', link.href); } catch { /* Local files can still switch in place. */ }
+      }
+      showLanguage(link.hreflang);
     });
-    window.addEventListener('popstate', showLanguage);
+    window.addEventListener('popstate', () => showLanguage());
     showLanguage();
   </script>
 </body>

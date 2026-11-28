@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#121511">
-<title>Feldwesen · Atlas neuronaler Kolonien</title>
+<title data-de="Feldwesen · Atlas neuronaler Kolonien">Feldwesen · Atlas of neural colonies</title>
 <style>
 :root {
   color-scheme: dark;
@@ -115,9 +115,9 @@ dd { margin:0; color:var(--ink); font:12px var(--mono); font-variant-numeric:tab
 #elapsed { font-family:var(--mono); }
 #plot { display:block; width:100%; height:55px; background:#11150f; border-radius:4px; }
 .readouts { margin:8px 0; display:flex; justify-content:space-between; flex-wrap:wrap; gap:5px; font-size:11px; }
-.readouts span { display:inline-flex; align-items:center; gap:4px; color:var(--muted); }
-.readouts span::before { content:""; width:6px; height:6px; border-radius:2px; background:var(--lime); }
-.readouts span:nth-child(2)::before { background:var(--lilac); }
+.readouts > span { display:inline-flex; align-items:center; gap:4px; color:var(--muted); }
+.readouts > span::before { content:""; width:6px; height:6px; border-radius:2px; background:var(--lime); }
+.readouts > span:nth-child(2)::before { background:var(--lilac); }
 .readouts b { font:11px var(--mono); color:var(--ink); }
 #exit { width:100%; }
 .seed-form { display:flex; gap:6px; margin-top:6px; }
@@ -154,64 +154,74 @@ details p { max-width:76ch; font-size:13px; line-height:1.6; margin:8px 0; color
 .viewer.projecting .slide-tag{opacity:.8}
 body:has(.projecting){overflow:hidden}
 @media(max-width:730px){#stage.paired .lens{min-height:0}}
+.piece-nav {display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:9px 0 5px;font:12px var(--mono);color:var(--muted)}
+.piece-nav a {display:inline-block;padding:4px 0;color:inherit;text-decoration:none}
+.piece-nav a:hover,.piece-nav a[aria-current] {color:var(--lime);text-decoration:underline;text-underline-offset:3px}
+.piece-nav a:focus-visible {outline:2px solid var(--lime);outline-offset:3px}
+.language-choices {display:flex;gap:1rem}
+.viewer.projecting .piece-nav {padding:5px 14px;background:#0b100d}
 </style>
 </head>
 <body>
 <div class="frame">
+<nav id="pieceNav" class="piece-nav" aria-label="Work navigation" data-de-aria-label="Navigation zum Werk">
+  <a id="returnToPieces" href="../pieces/#feldwesen" data-de="← Zurück zu den Stücken">← Back to Pieces</a>
+  <span class="language-choices"><a data-language="en" href="?lang=en" lang="en" hreflang="en" aria-current="true">English</a><a data-language="de" href="?lang=de" lang="de" hreflang="de">Deutsch</a></span>
+</nav>
 <header class="masthead">
   <div class="brand">
     <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M7.7 32.5c-3.7-4 .6-10.2 4.9-13.7 3.8-3 6.4-3.5 8.7-8.2 1.8-3.9 5.5-6.7 10.1-5.2 5.7 1.9 8 8.8 5.1 15.5-2.4 5.5-4.9 5.9-8.5 9.5-3.2 3.2-5 6.4-10.1 6.8-3.8.3-7.7-1.7-10.2-4.7Z" stroke-width="1.5"/><path d="M12 29c-1.8-2.9.6-6.5 3.8-8.5 3-1.8 6.4-3.7 7.6-7.2 1-3.1 3.4-4.9 6.4-3.5 3.6 1.8 4.6 6.6 2.4 10.1-1.9 2.9-5.2 3.5-7.7 6.3-2.6 2.9-3.6 5.4-7.2 5.3-2.1 0-4.1-1-5.3-2.5Z" stroke-width="1.4"/><circle cx="17.8" cy="25.9" r="2.4" fill="currentColor" stroke="none"/><circle cx="28.4" cy="15.7" r="2" fill="currentColor" stroke="none"/></svg></div>
-    <div><h1>Feldwesen</h1><p class="subtitle">Ein lebender Atlas neuronaler Kolonien</p></div>
+    <div><h1>Feldwesen</h1><p class="subtitle" data-de="Ein lebender Atlas neuronaler Kolonien">A living atlas of neural colonies</p></div>
   </div>
-  <button id="sound" type="button" class="button subtle"><svg class="sound-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2 8h3l4-3v10l-4-3H2z"/><path class="mute" d="m13 8 4 4m0-4-4 4"/><path class="waves" d="M12 7q3 3 0 6m3-9q6 6 0 12"/></svg><span id="soundText">Ton einschalten</span></button>
+  <button id="sound" type="button" class="button subtle"><svg class="sound-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2 8h3l4-3v10l-4-3H2z"/><path class="mute" d="m13 8 4 4m0-4-4 4"/><path class="waves" d="M12 7q3 3 0 6m3-9q6 6 0 12"/></svg><span id="soundText">Enable sound</span></button>
 </header>
 <main class="workspace">
   <div class="optics">
-    <section class="viewer" aria-label="Lebende Kultur">
+    <section class="viewer" aria-label="Live culture" data-de-aria-label="Lebende Kultur">
       <div class="viewer-head">
-        <h2 class="viewer-title"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M2 7V3h4m8 0h4v4M2 13v4h4m8 0h4v-4"/><circle cx="10" cy="10" r="3.7"/><circle cx="10" cy="10" r="1" fill="currentColor" stroke="none"/></svg>Mikroskop</h2>
-        <div class="modes" role="group" aria-label="Ansicht"><button type="button" data-mode="fluor" aria-pressed="true">Fluoreszenz</button><button type="button" data-mode="culture" aria-pressed="false">Kultur</button><button type="button" data-mode="signals" aria-pressed="false">Signalspuren</button><button type="button" data-mode="energy" aria-pressed="false">Nahrung</button></div>
+        <h2 class="viewer-title"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M2 7V3h4m8 0h4v4M2 13v4h4m8 0h4v-4"/><circle cx="10" cy="10" r="3.7"/><circle cx="10" cy="10" r="1" fill="currentColor" stroke="none"/></svg><span data-de="Mikroskop">Microscope</span></h2>
+        <div class="modes" role="group" aria-label="View" data-de-aria-label="Ansicht"><button type="button" data-mode="fluor" aria-pressed="true" data-de="Fluoreszenz">Fluorescence</button><button type="button" data-mode="culture" aria-pressed="false" data-de="Kultur">Culture</button><button type="button" data-mode="signals" aria-pressed="false" data-de="Signalspuren">Signals</button><button type="button" data-mode="energy" aria-pressed="false" data-de="Nahrung">Food</button></div>
       </div>
       <div id="stage">
-        <div class="lens lens-a"><canvas id="culture" aria-label="Simulation der neuronalen Kolonie"></canvas><span id="labelA" class="slide-tag"><span class="solo-name">Lebendkultur</span><span class="pair-name">A · Spur erhalten</span></span></div>
-        <div class="lens lens-b"><canvas id="copy" aria-label="Vergleichskultur mit gelöschten Signalspuren"></canvas><span id="labelB" class="slide-tag">B · Spur gelöscht</span></div>
-        <div class="zoom" role="group" aria-label="Vergrößerung"><button id="zoomOut" type="button" aria-label="Herauszoomen" title="Herauszoomen">−</button><span id="zoomText" aria-live="polite">1×</span><button id="zoomIn" type="button" aria-label="Hineinzoomen" title="Hineinzoomen">+</button></div>
+        <div class="lens lens-a"><canvas id="culture" aria-label="Neural colony simulation" data-de-aria-label="Simulation der neuronalen Kolonie"></canvas><span id="labelA" class="slide-tag"><span class="solo-name" data-de="Lebendkultur">Live culture</span><span class="pair-name" data-de="A · Spur erhalten">A · Traces retained</span></span></div>
+        <div class="lens lens-b"><canvas id="copy" aria-label="Comparison culture with its chemical traces erased" data-de-aria-label="Vergleichskultur mit gelöschten Signalspuren"></canvas><span id="labelB" class="slide-tag" data-de="B · Spur gelöscht">B · Traces erased</span></div>
+        <div class="zoom" role="group" aria-label="Magnification" data-de-aria-label="Vergrößerung"><button id="zoomOut" type="button" aria-label="Zoom out" data-de-aria-label="Herauszoomen" title="Zoom out" data-de-title="Herauszoomen">−</button><span id="zoomText" aria-live="polite">1×</span><button id="zoomIn" type="button" aria-label="Zoom in" data-de-aria-label="Hineinzoomen" title="Zoom in" data-de-title="Hineinzoomen">+</button></div>
       </div>
       <div class="canvas-state">
-        <span class="live" id="status">Live</span><span class="tick-label">Schritt <span id="tick">0</span></span>
-        <div class="transport-group"><button id="project" class="button transport" type="button" aria-pressed="false" title="Mikroskop bildfüllend anzeigen">Bild füllen</button><button id="pause" type="button" class="button transport" aria-pressed="false"><i class="pause-icon" aria-hidden="true"></i><span id="pauseText">Pause</span></button><button id="speed" class="button transport" type="button" title="Simulationsgeschwindigkeit ändern"><span id="speedText">1×</span></button></div>
+        <span class="live" id="status">Live</span><span class="tick-label"><span data-de="Schritt">Step</span> <span id="tick">0</span></span>
+        <div class="transport-group"><button id="project" class="button transport" type="button" aria-pressed="false" title="Expand microscope view" data-de-title="Mikroskop bildfüllend anzeigen">Expand view</button><button id="pause" type="button" class="button transport" aria-pressed="false"><i class="pause-icon" aria-hidden="true"></i><span id="pauseText">Pause</span></button><button id="speed" class="button transport" type="button" title="Change simulation speed" data-de-title="Simulationsgeschwindigkeit ändern"><span id="speedText">1×</span></button></div>
       </div>
     </section>
-    <div id="specimen" class="specimen" hidden><div><h3 id="specimenName">Feldwesen</h3><p id="specimenState"></p><button type="button" id="follow" class="button follow" aria-pressed="false">Wesen folgen</button></div><figure title="Jedes Quadrat zeigt einen Netzparameter. Türkis bedeutet negativ, Orange positiv. Je heller die Farbe, desto größer der Betrag."><canvas id="weightMap" width="107" height="36" aria-label="Gewichte der zwei Netzschichten"></canvas><figcaption>133 Netzparameter<br>− türkis · + orange</figcaption></figure><button id="unselect" type="button" class="button" aria-label="Einzelbeobachtung schließen" title="Einzelbeobachtung schließen">×</button></div>
-    <p id="hint" class="hint" aria-live="polite">Die Farben zeigen acht Abstammungslinien.</p>
-    <details><summary>Wie die Kultur funktioniert</summary><p id="modelText">Jede der 8.500 Gründerzellen hat ein eigenes Netz mit 133 Gewichten und Biaswerten. Acht Ausgangslinien starten mit einer Veranlagung, auf chemische Spuren zu reagieren. Jedes Netz bekommt eigene zufällige Abweichungen. Seine zehn Eingänge erfassen unter anderem lokale Unterschiede in Nahrung und Signalen, die eigene Energie und einen Gedächtniswert. Es beeinflusst Drehung, Tempo, Signalabgabe und die Energieschwelle für eine Teilung. Bei der Teilung erbt der Nachwuchs eine mutierte Kopie.</p>
-<p>Die Farbe eines Wesens steht für seine Abstammungslinie. In „Signalspuren“ zeigen vier Farben die vier chemischen Kanäle. Unter „Nahrung“ siehst du die nachwachsende Ressource. Die Welt ist an den Rändern verbunden. Beim Öffnen sind 96 Schritte bereits durchlaufen. Derselbe Startwert wiederholt denselben Verlauf, solange du gleich eingreifst.</p>
-<p>In der Fluoreszenz siehst du die jüngsten gemessenen Positionen als Leuchtspuren. Die farbigen Felder beruhen auf den Signalstoffen. Bei hoher Vergrößerung werden Zellhüllen und Einschlüsse als grafische Interpretation der simulierten Wesen sichtbar.</p>
-<p>Der Ton übersetzt die Häufigkeit der Linien in eine Tonfolge, Teilungen in Akzente und die Stärke der Feldsignale in die Helligkeit des Grundtons.</p></details>
+    <div id="specimen" class="specimen" hidden><div><h3 id="specimenName">Feldwesen</h3><p id="specimenState"></p><button type="button" id="follow" class="button follow" aria-pressed="false">Follow cell</button></div><figure title="Each square shows one network parameter. Turquoise is negative, orange is positive. Brighter colours mean larger magnitudes." data-de-title="Jedes Quadrat zeigt einen Netzparameter. Türkis bedeutet negativ, Orange positiv. Je heller die Farbe, desto größer der Betrag."><canvas id="weightMap" width="107" height="36" aria-label="Weights of the two network layers" data-de-aria-label="Gewichte der zwei Netzschichten"></canvas><figcaption><span data-de="133 Netzparameter">133 network parameters</span><br><span data-de="− türkis · + orange">− turquoise · + orange</span></figcaption></figure><button id="unselect" type="button" class="button" aria-label="Close cell inspection" data-de-aria-label="Einzelbeobachtung schließen" title="Close cell inspection" data-de-title="Einzelbeobachtung schließen">×</button></div>
+    <p id="hint" class="hint" aria-live="polite">The colours distinguish eight lineages.</p>
+    <details><summary data-de="Wie die Kultur funktioniert">How the colony works</summary><p id="modelText" data-de="Jede der 8.500 Gründerzellen hat ein eigenes Netz mit 133 Gewichten und Biaswerten. Acht Ausgangslinien starten mit einer Veranlagung, auf chemische Spuren zu reagieren. Jedes Netz bekommt eigene zufällige Abweichungen. Seine zehn Eingänge erfassen unter anderem lokale Unterschiede in Nahrung und Signalen, die eigene Energie und einen Gedächtniswert. Es beeinflusst Drehung, Tempo, Signalabgabe und die Energieschwelle für eine Teilung. Bei der Teilung erbt der Nachwuchs eine mutierte Kopie.">Each of the 8,500 founding cells has its own network with 133 weights and biases. Eight lineages start with a tendency to respond to chemical traces. Each network receives its own random variations. Its ten inputs include local differences in food and signals, the cell’s energy and a memory value. The network influences how the cell turns, moves and releases signals, and how much energy it needs to divide. Its offspring inherit a mutated copy.</p>
+<p data-de="Die Farbe eines Wesens steht für seine Abstammungslinie. In „Signalspuren“ zeigen vier Farben die vier chemischen Kanäle. Unter „Nahrung“ siehst du die nachwachsende Ressource. Die Welt ist an den Rändern verbunden. Beim Öffnen sind 96 Schritte bereits durchlaufen. Derselbe Startwert wiederholt denselben Verlauf, solange du gleich eingreifst.">A cell’s colour marks its lineage. The Signals view shows the four chemical channels in four colours. The Food view shows where food is growing back. Opposite edges of the field meet. The colony has already run for 96 steps when it opens. Using the same seed and making the same interventions will reproduce a run.</p>
+<p data-de="In der Fluoreszenz siehst du die jüngsten gemessenen Positionen als Leuchtspuren. Die farbigen Felder beruhen auf den Signalstoffen. Bei hoher Vergrößerung werden Zellhüllen und Einschlüsse als grafische Interpretation der simulierten Wesen sichtbar.">In the fluorescence view, light trails mark the cells’ recent positions. The chemical signals give the field its colours. At high magnification, the renderer draws cell membranes and inclusions as an interpretation of the simulated cells.</p>
+<p data-de="Der Ton übersetzt die Häufigkeit der Linien in eine Tonfolge, Teilungen in Akzente und die Stärke der Feldsignale in die Helligkeit des Grundtons.">The score turns the relative sizes of the lineages into a melody. Cell divisions add accents. Stronger chemical signals brighten the underlying tone.</p></details>
   </div>
-  <aside class="rail" aria-label="Kultur untersuchen">
+  <aside class="rail" aria-label="Inspect the culture" data-de-aria-label="Kultur untersuchen">
     <section class="module">
-      <h2 class="section-head">Beobachtung</h2>
-      <div class="big-stat"><span class="value" id="population">0</span><span class="caption">lebende Feldwesen<span class="for-pair"> in Kultur A</span></span></div>
-      <dl><dt>Höchste Generation</dt><dd id="generation">0</dd><dt>Geburten</dt><dd id="births">0</dd><dt>Todesfälle</dt><dd id="deaths">0</dd><dt>Parameter je Netz</dt><dd id="params">–</dd></dl>
+      <h2 class="section-head" data-de="Beobachtung">Observation</h2>
+      <div class="big-stat"><span class="value" id="population">0</span><span class="caption"><span data-de="lebende Feldwesen">living cells</span><span class="for-pair" data-de=" in Kultur A"> in culture A</span></span></div>
+      <dl><dt data-de="Höchste Generation">Highest generation</dt><dd id="generation">0</dd><dt data-de="Geburten">Births</dt><dd id="births">0</dd><dt data-de="Todesfälle">Deaths</dt><dd id="deaths">0</dd><dt data-de="Parameter je Netz">Parameters per network</dt><dd id="params">–</dd></dl>
     </section>
     <section class="module experiment">
-      <h2 class="section-head">Eingriffe</h2>
-      <p>Schneide eine Lücke in zwei Kopien derselben Kultur. In einer Kopie löschst du auch die Signalspuren. Die Nahrung bleibt in beiden erhalten.</p>
-      <button type="button" id="cut" class="button primary" aria-pressed="false">Schnittversuch starten</button>
-      <button type="button" id="feed" class="button subtle" aria-pressed="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>Nahrung setzen</button>
+      <h2 class="section-head" data-de="Eingriffe">Interventions</h2>
+      <p data-de="Schneide eine Lücke in zwei Kopien derselben Kultur. In einer Kopie löschst du auch die Signalspuren. Die Nahrung bleibt in beiden erhalten.">Cut the same gap in two copies of the colony. One keeps the chemical traces in the gap. The other loses them. Food remains in both.</p>
+      <button type="button" id="cut" class="button primary" aria-pressed="false" data-de="Schnittversuch starten">Start a paired cut</button>
+      <button type="button" id="feed" class="button subtle" aria-pressed="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg><span data-de="Nahrung setzen">Add food</span></button>
       <div id="results" hidden>
-        <div class="results-head"><strong>Wesen in der Lücke</strong><span>nach <span id="elapsed">0</span> Schritten</span></div>
-        <canvas id="plot" aria-label="Verlauf der Wiederbesiedlung in beiden Kopien"></canvas>
-        <div class="readouts"><span>Mit Spur <b id="countA">0</b></span><span>Gelöscht <b id="countB">0</b></span></div>
-        <p style="font-size:11px;margin:0 0 9px">Je <b id="removed">0</b> Wesen beim Schnitt entfernt.</p>
-        <button type="button" id="exit" class="button subtle">Vergleich beenden</button>
+        <div class="results-head"><strong data-de="Wesen in der Lücke">Cells in the gap</strong><span><span data-de="Schritte seit dem Schnitt">Steps since cut</span> · <b id="elapsed">0</b></span></div>
+        <canvas id="plot" aria-label="Recolonisation of the gap in both cultures over time" data-de-aria-label="Verlauf der Wiederbesiedlung in beiden Kopien"></canvas>
+        <div class="readouts"><span><span data-de="Mit Spur">Traces retained</span> <b id="countA">0</b></span><span><span data-de="Gelöscht">Traces erased</span> <b id="countB">0</b></span></div>
+        <p style="font-size:11px;margin:0 0 9px"><span data-de="Beim Schnitt entfernte Wesen je Kultur">Cells removed per culture</span> · <b id="removed">0</b></p>
+        <button type="button" id="exit" class="button subtle" data-de="Vergleich beenden">End comparison</button>
       </div>
     </section>
     <section class="module seed-module">
-      <h2 class="section-head">Kultur ansetzen</h2>
-      <label class="seed-label" for="seed">Startwert</label>
-      <form id="seedForm" class="seed-form"><input id="seed" type="text" autocomplete="off" spellcheck="false" value="2761"><button type="submit" class="button" title="Kultur mit diesem Startwert neu ansetzen">Starten</button><button type="button" class="button" id="random" aria-label="Kultur mit zufälligem Startwert ansetzen" title="Zufällige Kultur ansetzen"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="3"/><g fill="currentColor" stroke="none"><circle cx="5" cy="5" r="1.1"/><circle cx="11" cy="5" r="1.1"/><circle cx="8" cy="8" r="1.1"/><circle cx="5" cy="11" r="1.1"/><circle cx="11" cy="11" r="1.1"/></g></svg></button></form>
+      <h2 class="section-head" data-de="Kultur ansetzen">Start a culture</h2>
+      <label class="seed-label" for="seed" data-de="Startwert">Seed</label>
+      <form id="seedForm" class="seed-form"><input id="seed" type="text" autocomplete="off" spellcheck="false" value="2761"><button type="submit" class="button" title="Restart the culture with this seed" data-de-title="Kultur mit diesem Startwert neu ansetzen" data-de="Starten">Start</button><button type="button" class="button" id="random" aria-label="Start a culture with a random seed" data-de-aria-label="Kultur mit zufälligem Startwert ansetzen" title="Start a random culture" data-de-title="Zufällige Kultur ansetzen"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="3"/><g fill="currentColor" stroke="none"><circle cx="5" cy="5" r="1.1"/><circle cx="11" cy="5" r="1.1"/><circle cx="8" cy="8" r="1.1"/><circle cx="5" cy="11" r="1.1"/><circle cx="11" cy="11" r="1.1"/></g></svg></button></form>
     </section>
   </aside>
 </main>

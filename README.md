@@ -8,9 +8,9 @@ Cells leave chemical traces for others to follow. At a distance their paths look
 
 ## At the microscope
 
-The browser edition opens with 8,500 founders from eight lineages and advances 96 steps before the first view. The controls are in German. Scroll over a point to zoom in, drag the magnified view to pan, or click a cell and choose **Wesen folgen** to follow it. The colony’s score starts when the browser allows audio. If a gesture is needed, click or tap the colony or choose **Ton einschalten**. Choose **Stummschalten** to mute it. The browser remembers this choice when local storage is available. Fluorescence shows sampled movements and chemical gradients. The cell outlines and inclusions are part of the rendering.
+The browser edition opens with 8,500 founders from eight lineages and advances 96 steps before the first view. The browser opens in English. Choose **Deutsch** or open the [German edition](https://frnkptrln.github.io/feldwesen/?lang=de) to switch languages. The running colony and its controls keep their state. Scroll over a point to zoom in, drag the magnified view to pan, or click a cell and choose **Follow cell** to follow it. The colony’s score starts when the browser allows audio. If a gesture is needed, click or tap the colony or choose **Enable sound**. Choose **Mute sound** to mute it. The browser remembers this choice when local storage is available. Fluorescence shows sampled movements and chemical gradients. The cell outlines and inclusions are part of the rendering.
 
-To compare two possible futures, choose **Schnittversuch starten** and click a populated area. The simulation copies the world and removes the same cells from both dishes. One keeps the chemical traces inside the cut and the other loses them. The graph counts the cells that return to the opening in each dish.
+To compare two possible futures, choose **Start a paired cut** and click a populated area. The simulation copies the world and removes the same cells from both dishes. One keeps the chemical traces inside the cut and the other loses them. The graph counts the cells that return to the opening in each dish.
 
 ## Two editions
 
@@ -34,6 +34,7 @@ python3 build.py
 node tests/paired-cut.cjs
 node tests/trails.cjs
 node tests/sound-start.cjs
+node tests/locale.cjs
 ```
 
 The native edition uses Swift, AppKit and Metal. On an Apple Silicon Mac running macOS 13 or newer with Xcode Command Line Tools installed, use the included source launcher.
