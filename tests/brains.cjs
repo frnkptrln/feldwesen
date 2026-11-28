@@ -6,7 +6,7 @@ const path = require('path');
 
 const dir = path.join(__dirname, '..', 'brains');
 const read = name => fs.readFileSync(path.join(dir, name), 'utf8');
-const digest = crypto.createHash('sha256').update(read('src/sim.js') + read('src/page.html') + read('runs.jsonl')).digest('hex');
+const digest = crypto.createHash('sha256').update(read('src/sim.js') + read('src/page.html') + read('runs.jsonl') + read('control.jsonl') + read('build.py')).digest('hex');
 const built = read('index.html').match(/<meta name="build-sha256" content="([0-9a-f]{64})">/);
 assert(built, 'brains/index.html carries no build hash; run python3 brains/build.py');
 assert.strictEqual(built[1], digest, 'brains/index.html is older than its sources; run python3 brains/build.py');

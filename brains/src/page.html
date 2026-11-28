@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<meta name="description" content="A variant of Feldwesen: every organism inherits the size of its brain, and every neuron costs energy. Do brains grow when the world is made of others?">
+<meta name="description" content="A variant of Feldwesen: every organism inherits the size of its brain, and every neuron costs energy. Do brains grow when the world is made of others?" data-de-content="Eine Variante von Feldwesen: Jeder Organismus erbt die Größe seines Gehirns, und jedes Neuron kostet Energie. Wachsen Gehirne, wenn die Welt aus anderen besteht?">
 <title data-de="Feldwesen · Wo Gehirne wachsen">Feldwesen · Where brains grow</title>
 <link rel="alternate" hreflang="en" href="?lang=en">
 <link rel="alternate" hreflang="de" href="?lang=de">
@@ -66,10 +66,11 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 .res h2{font-size:clamp(24px,3vw,34px);line-height:1.1;letter-spacing:-.02em;font-weight:600;margin:0 0 10px;text-wrap:balance}
 .res p{max-width:72ch;margin:0 0 12px}
 .rgrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:start;margin-top:18px}
-.rchart{position:relative;height:300px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+.rchart{position:relative;height:360px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
 .rchart svg{position:absolute;inset:0;width:100%;height:100%}
 .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mute);margin-top:8px}
 .legend i{display:inline-block;width:14px;height:3px;margin-right:6px;vertical-align:middle}
+.legend i.dash{width:18px;height:0;border-top:2px dashed var(--mute)}
 .note{font-size:14px;color:var(--mute)}
 .res a{color:#d3e3a8;text-underline-offset:.2em}
 .res a:hover,.res a:focus-visible{color:#fff}
@@ -195,7 +196,7 @@ let LANG = new URL(location.href).searchParams.get('lang') === 'de' ? 'de' : 'en
 const T = (en, de) => LANG === 'de' ? de : en;
 const HINT = {
   mode: {
-    allein: ['The others are invisible and untouchable. They share only the food. This is the control.', 'Die anderen sind unsichtbar und unberührbar. Nur das Futter teilen sie sich. Das ist die Kontrolle.'],
+    allein: ['The others are invisible and untouchable. They share only the food. This is the comparison.', 'Die anderen sind unsichtbar und unberührbar. Nur das Futter teilen sie sich. Das ist der Vergleich.'],
     beruehren: ['Organisms sense each other, attract and repel. Nobody can bite.', 'Organismen spüren einander, ziehen einander an und stoßen sich ab. Beißen kann niemand.'],
     fressen: ['As with touch, and they can bite strangers and take their energy.', 'Wie Berühren, dazu können sie Fremde beißen und deren Energie nehmen.']
   },
@@ -384,7 +385,7 @@ if (!port) {
   GLUE(scope, window.ALife1);
   port = { send: m => setTimeout(() => scope.onmessage({ data: m }), 0), set on(f) { handler = f; } };
 }
-let pending = false, spare = [], last = null, hist = [];
+let pending = false, spare = [], last = null, hist = [], picked = null;
 port.on = e => {
   const d = e.data;
   if (d.cmd === 'pick') { picked = d.found ? d : null; drawNet(); return; }
@@ -401,6 +402,7 @@ let frames = 0;
 function request(ticks) { if (pending) return; pending = true; const b = spare; spare = []; port.send({ cmd: 'frame', ticks, color: st.color, bufs: b }, b); }
 function start() {
   hist = []; pending = true; R.clear();
+  picked = null; $('#netbox').style.display = 'none'; $('#insp-t').textContent = INSP0();
   port.send({ cmd: 'init', opts: { mode: st.mode, seed: st.seed }, color: st.color });
   hints();
 }
@@ -410,7 +412,6 @@ function figures(s) {
   const mx = Math.max(1, ...s.hist);
   $('#hist').innerHTML = s.hist.map((v, i) => `<i style="height:${(100 * v / mx).toFixed(1)}%;background:${HC[Math.min(8, i)]}" title="${i === 1 ? T('1 neuron', '1 Neuron') : T(i + ' neurons', i + ' Neuronen')}: ${fmt(v)}"></i>`).join('');
 }
-let picked = null;
 const INL = [['Food', 'Futter'], ['Gradient ahead', 'Gefälle vorn'], ['Gradient sideways', 'Gefälle seitlich'], ['Neighbours', 'Nachbarn'], ['Kin', 'Verwandte'], ['Stranger sideways', 'Fremder seitlich'], ['Stranger near', 'Fremder nah'], ['Energy', 'Energie']];
 const OUTL = [['Turn', 'Drehen'], ['Speed', 'Tempo'], ['Stick', 'Haften'], ['Bite', 'Beißen'], ['Divide', 'Teilen']];
 const lab = pair => pair[LANG === 'de' ? 1 : 0];
@@ -484,6 +485,11 @@ function drawResults() {
     o += `<polygon fill="${MC[k]}" opacity=".14" points="${S.t.map((t, i) => X(t).toFixed(1) + ',' + Y(S.hi[i]).toFixed(1)).concat(S.t.map((t, i) => X(t).toFixed(1) + ',' + Y(S.lo[i]).toFixed(1)).reverse()).join(' ')}"/>`;
     o += `<polyline fill="none" stroke="${MC[k]}" stroke-width="2.2" points="${S.t.map((t, i) => X(t).toFixed(1) + ',' + Y(S.mean[i]).toFixed(1)).join(' ')}"/>`;
   }
+  // what a neutral trait is expected to reach on the same family trees
+  for (const k of ['allein', 'beruehren', 'fressen']) {
+    const S = RES.modes[k]; if (!S || !S.neutral) continue;
+    o += `<polyline fill="none" stroke="${MC[k]}" stroke-width="1.6" stroke-dasharray="5 5" points="${S.nt.map((t, i) => X(t).toFixed(1) + ',' + Y(S.neutral[i]).toFixed(1)).join(' ')}"/>`;
+  }
   const step = w < 520 ? 2000 : 1000;
   for (let t = 0; t <= T; t += step) o += `<text x="${X(t)}" y="${h - 8}" text-anchor="${t === 0 ? 'start' : t === T ? 'end' : 'middle'}">${fmt(t)}</text>`;
   s.innerHTML = o;
@@ -494,11 +500,13 @@ if (RES && $('#rsvg')) { const ro2 = new ResizeObserver(drawResults); ro2.observ
 const staticText = Array.from(document.querySelectorAll('[data-de]'), node => ({ node, en: node.textContent, de: node.dataset.de }));
 const attrText = Array.from(document.querySelectorAll('[data-de-aria-label]'), node => ({ node, en: node.getAttribute('aria-label'), de: node.getAttribute('data-de-aria-label') }));
 const langLinks = document.querySelectorAll('.languages a');
+const metaDesc = document.querySelector('meta[name="description"]'), metaText = { en: metaDesc.content, de: metaDesc.dataset.deContent };
 function applyLang(next) {
   LANG = next === 'de' ? 'de' : 'en';
   document.documentElement.lang = LANG;
   for (const e of staticText) e.node.textContent = e[LANG];
   for (const e of attrText) e.node.setAttribute('aria-label', e[LANG]);
+  metaDesc.content = metaText[LANG];
   for (const b of document.querySelectorAll('[data-lang]')) b.hidden = b.dataset.lang !== LANG;
   $('#pieces').href = 'https://frnkptrln.github.io/pieces/' + (LANG === 'de' ? '?lang=de' : '') + '#feldwesen';
   $('#colony').href = '../?lang=' + LANG;
