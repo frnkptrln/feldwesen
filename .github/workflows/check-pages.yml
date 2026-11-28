@@ -1,8 +1,7 @@
 name: Check the published web edition
 on:
-  workflow_run:
-    workflows: ["pages build and deployment"]
-    types: [completed]
+  push:
+    branches: [gh-pages]
   pull_request:
     paths: [.github/workflows/check-pages.yml]
   workflow_dispatch:
@@ -12,13 +11,12 @@ permissions:
 
 jobs:
   check:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 7
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          ref: ${{ github.event.workflow_run.head_sha || 'gh-pages' }}
+          ref: ${{ github.event_name == 'push' && github.sha || 'gh-pages' }}
           persist-credentials: false
       - name: Compare the public pages and media with the published revision
         shell: bash
@@ -29,7 +27,17 @@ jobs:
             route="$file"
             if [[ "$file" == *index.html ]]; then route="${file%index.html}"; fi
             printf 'Checking %s/%s\n' "$site" "$route"
-            curl --fail --silent --show-error --location --retry 3 --retry-all-errors \
-              --max-time 30 "$site/$route" --output "$RUNNER_TEMP/served-file"
-            cmp "$file" "$RUNNER_TEMP/served-file"
+            # The branch event can arrive before GitHub Pages finishes deploying.
+            for attempt in {1..12}; do
+              if curl --fail --silent --show-error --location --max-time 20 \
+                   "$site/$route" --output "$RUNNER_TEMP/served-file" &&
+                 cmp -s "$file" "$RUNNER_TEMP/served-file"; then
+                break
+              fi
+              if [[ "$attempt" == 12 ]]; then
+                echo "The public response did not match $file" >&2
+                exit 1
+              fi
+              sleep 8
+            done
           done
