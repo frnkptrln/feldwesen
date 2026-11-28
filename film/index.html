@@ -6,11 +6,15 @@
   <meta name="color-scheme" content="dark">
   <meta name="description" content="A twenty-second fluorescence study from Feldwesen, with an original score drawn from the simulated colony.">
   <title>Feldwesen · Fluoreszenz</title>
+  <link rel="alternate" hreflang="en" href="?lang=en">
+  <link rel="alternate" hreflang="de" href="?lang=de">
   <style>
     * { box-sizing: border-box; }
     html { background: #090d0e; color: #edf0e9; }
     body { margin: 0 auto; max-width: 70rem; padding: clamp(1rem, 4vw, 3rem); font: 1rem/1.5 system-ui, sans-serif; }
     nav, header, figure { margin: 0; }
+    .languages { display: inline-flex; gap: .65rem; }
+    .languages [aria-current="true"] { color: #edf0e9; text-decoration-thickness: .13em; }
     nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .6rem 1.4rem; }
     a { color: #b8ddcf; text-underline-offset: .25em; }
     a:hover, a:focus-visible { color: white; }
@@ -25,8 +29,12 @@
 </head>
 <body>
   <nav aria-label="Navigation">
-    <a href="https://frnkptrln.github.io/pieces/#feldwesen">← Selected pieces</a>
-    <a href="../">Enter the colony →</a>
+    <a id="pieces" href="https://frnkptrln.github.io/pieces/#feldwesen">← Selected pieces</a>
+    <a id="colony" href="../?lang=en">Enter the colony →</a>
+    <span class="languages" role="group" aria-label="Language">
+      <a href="?lang=en" lang="en" hreflang="en" aria-label="English" aria-current="true">EN</a>
+      <a href="?lang=de" lang="de" hreflang="de" aria-label="Deutsch">DE</a>
+    </span>
   </nav>
   <main>
     <header><h1>Feldwesen <i>· Fluoreszenz</i></h1></header>
@@ -38,5 +46,58 @@
       <figcaption>A violet loop and a turquoise current of cells. The score follows the colony’s lineages. 20 seconds, with sound.</figcaption>
     </figure>
   </main>
+  <script>
+    const navLanguages = document.querySelector('.languages');
+    const video = document.querySelector('video');
+    const pages = {
+      en: {
+        pieces: '← Selected pieces', colony: 'Enter the colony →', language: 'Language',
+        description: document.querySelector('meta[name="description"]').content,
+        label: video.getAttribute('aria-label'), download: 'Download the film',
+        caption: document.querySelector('figcaption').textContent
+      },
+      de: {
+        pieces: '← Zurück zu den Stücken', colony: 'Die Kolonie betreten →', language: 'Sprache',
+        description: 'Eine zwanzigsekündige Fluoreszenzstudie aus Feldwesen. Die Musik folgt den Abstammungslinien der simulierten Kolonie.',
+        label: 'Feldwesen, eine zwanzigsekündige Fluoreszenzstudie mit elektronischer Musik',
+        download: 'Film herunterladen',
+        caption: 'Eine violette Schleife und ein türkisfarbener Strom aus Zellen. Die Musik folgt den Abstammungslinien der Kolonie. 20 Sekunden, mit Ton.'
+      }
+    };
+    function showLanguage(language = new URL(location.href).searchParams.get('lang')) {
+      const lang = language === 'de' ? 'de' : 'en';
+      const text = pages[lang];
+      document.documentElement.lang = lang;
+      document.querySelector('meta[name="description"]').content = text.description;
+      const pieces = document.getElementById('pieces');
+      pieces.textContent = text.pieces;
+      pieces.href = 'https://frnkptrln.github.io/pieces/' + (lang === 'de' ? '?lang=de' : '') + '#feldwesen';
+      const colony = document.getElementById('colony');
+      colony.textContent = text.colony;
+      colony.href = '../?lang=' + lang;
+      navLanguages.setAttribute('aria-label', text.language);
+      for (const link of navLanguages.querySelectorAll('a')) {
+        if (link.hreflang === lang) link.setAttribute('aria-current', 'true');
+        else link.removeAttribute('aria-current');
+        const target = new URL(location.href);
+        target.searchParams.set('lang', link.hreflang);
+        link.href = target.href;
+      }
+      video.setAttribute('aria-label', text.label);
+      video.querySelector('a').textContent = text.download;
+      document.querySelector('figcaption').textContent = text.caption;
+    }
+    navLanguages.addEventListener('click', event => {
+      const link = event.target.closest('a');
+      if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (location.href !== link.href) {
+        try { history.pushState(null, '', link.href); } catch { /* Local files can still switch in place. */ }
+      }
+      showLanguage(link.hreflang);
+    });
+    window.addEventListener('popstate', () => showLanguage());
+    showLanguage();
+  </script>
 </body>
 </html>

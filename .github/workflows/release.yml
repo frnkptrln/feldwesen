@@ -27,6 +27,7 @@ jobs:
           node tests/paired-cut.cjs
           node tests/trails.cjs
           node tests/sound-start.cjs
+          node tests/locale.cjs
       - name: Package Apple Silicon app
         run: |
           ./native/build-app.sh

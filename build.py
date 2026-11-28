@@ -7,7 +7,7 @@ html = (web / "shell.html").read_text(encoding="utf-8")
 for marker, filenames in {
     "ENGINE": ["engine.js"],
     "RENDER": ["render.js"],
-    "APP": ["sound.js", "app.js"],
+    "APP": ["locale.js", "sound.js", "app.js"],
 }.items():
     placeholder = f"/*INJECT_{marker}*/"
     if html.count(placeholder) != 1:
