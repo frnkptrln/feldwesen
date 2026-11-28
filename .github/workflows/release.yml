@@ -36,8 +36,16 @@ jobs:
         run: |
           version=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' native/Info.plist)
           tag="v${version}"
-          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "Release $tag already exists."
+          metadata="$RUNNER_TEMP/feldwesen-release.json"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,assets,targetCommitish >"$metadata"; then
+            if jq -e '.isDraft' "$metadata" >/dev/null; then
+              jq -e --arg sha "$GITHUB_SHA" '.targetCommitish == $sha' "$metadata" >/dev/null
+              gh release upload "$tag" Feldwesen-Metal-Mac.zip SHA256SUMS --clobber --repo "$GITHUB_REPOSITORY"
+              gh release edit "$tag" --draft=false --repo "$GITHUB_REPOSITORY"
+            else
+              jq -e '([.assets[] | select(.size > 0) | .name]) as $names |
+                (["Feldwesen-Metal-Mac.zip", "SHA256SUMS"] - $names | length) == 0' "$metadata" >/dev/null
+            fi
             exit 0
           fi
           gh release create "$tag" Feldwesen-Metal-Mac.zip SHA256SUMS \

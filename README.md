@@ -4,6 +4,8 @@ Cells leave chemical traces for others to follow. At a distance their paths look
 
 [Enter the colony](https://frnkptrln.github.io/feldwesen/) · [Watch the film](https://frnkptrln.github.io/feldwesen/film/) · [Get the Apple Silicon edition](https://github.com/frnkptrln/feldwesen/releases)
 
+![A violet loop of cells beside a turquoise current in Feldwesen.](film/cover.jpg)
+
 ## At the microscope
 
 The browser edition opens with 8,500 founders from eight lineages and advances 96 steps before the first view. The controls are in German. Scroll over a point to zoom in, drag the magnified view to pan, or click a cell and choose **Wesen folgen** to follow it. **Klang** turns on a score driven by the colony. Fluorescence shows sampled movements and chemical gradients. The cell outlines and inclusions are part of the rendering.
