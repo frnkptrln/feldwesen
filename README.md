@@ -45,6 +45,23 @@ The native edition uses Swift, AppKit and Metal. On an Apple Silicon Mac running
 
 To build the downloadable ZIP, run `./native/build-app.sh`. The bundled app is ad hoc signed and has no Apple notarization. The ZIP also contains the Swift and Metal sources. The [native guide](./native/LIESMICH.md) lists controls, memory use and self-test options.
 
+## Where brains grow
+
+[Open the variant](https://frnkptrln.github.io/feldwesen/brains/) · [Deutsch](https://frnkptrln.github.io/feldwesen/brains/?lang=de)
+
+A smaller sibling of the colony asks one question: does a brain pay when the world is made of others? Every organism inherits the size of its network, from a pure reflex up to twelve hidden neurons, and every neuron costs energy. All founders start as reflexes. Three worlds can be chosen. Alone, the others share only the food. With touch, organisms sense, attract and repel each other. With eating, they can also bite strangers and take their energy. Click an organism to see its network.
+
+The page reports the measured outcome. After 6,000 ticks brains are larger in both worlds with others than alone, in all four seeds. A drift control shows that chance is enough to explain it: neutral traits that ride on the same family trees, cost nothing and do nothing grow as much or more, because the family trees are deeper where organisms meet. No world shows a sign that a brain pays.
+
+The variant lives in `brains/`. Its simulation core, `brains/src/sim.js`, runs in the page and in Node. `brains/runs.jsonl` holds the twelve runs behind the page, `brains/control.jsonl` their drift control. To rebuild the page, check it, and repeat a run or its control:
+
+```sh
+python3 brains/build.py
+node tests/brains.cjs
+node brains/measure.js beruehren 1 6000
+node brains/control.js beruehren 1 6000
+```
+
 ## Publishing
 
 The website is served from the root of `gh-pages`. For a web release, advance that branch to the reviewed `main` commit in GitHub. The public-site check compares the browser edition, film page, poster and video with the deployed files. The Mac release uses the version in `native/Info.plist`.
