@@ -26,6 +26,7 @@ jobs:
           git diff --exit-code -- index.html
           node tests/paired-cut.cjs
           node tests/trails.cjs
+          node tests/sound-start.cjs
       - name: Package Apple Silicon app
         run: |
           ./native/build-app.sh

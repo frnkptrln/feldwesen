@@ -1,6 +1,8 @@
 class CultureSound {
-  constructor() {
-    this.enabled = false;
+  constructor(onChange = () => {}, onError = () => {}) {
+    this.context = null;
+    this.onChange = onChange;
+    this.onError = onError;
     this.paused = false;
     this.rig = null;
     this.world = null;
@@ -17,36 +19,64 @@ class CultureSound {
     this.beat = 0;
   }
 
-  async setEnabled(on) {
-    on = Boolean(on);
-    if (on === this.enabled) return this.enabled;
-    if (!on) {
-      this.enabled = false;
-      this._release(this.rig);
-      return false;
-    }
+  get enabled() {
+    return this.rig !== null && this.context?.state === 'running';
+  }
+
+  start(fromGesture) {
     const Audio = window.AudioContext || window.webkitAudioContext;
-    if (!Audio) throw new Error('Dieser Browser unterstützt die Klangwiedergabe nicht.');
-    const ctx = new Audio();
-    let rig;
+    if (!Audio) return;
+    let ctx = this.context;
     try {
-      rig = this._build(ctx);
-      this.rig = rig;
-      this.enabled = true;
-      // resume() must be invoked on the original click's call stack.
-      if (ctx.state !== 'running') await ctx.resume();
-      if (this.rig !== rig) return this.enabled;
-      if (this.world) this._sample(this.world);
-      this.setPaused(this.paused);
-      rig.timer = window.setInterval(() => this._schedule(rig), 55);
-      this._schedule(rig);
-      return true;
-    } catch (err) {
-      if (this.rig === rig) this.enabled = false;
-      if (rig) this._release(rig);
-      else if (ctx.state !== 'closed') ctx.close().catch(() => {});
-      throw err;
+      if (!ctx) {
+        ctx = new Audio();
+        this.context = ctx;
+        ctx.onstatechange = () => this._syncContext(ctx);
+      }
+      this._syncContext(ctx);
+      // A permitted context starts on creation. A restricted one may keep
+      // resume() pending until a gesture; the button must remain usable.
+      if (fromGesture && this.context === ctx && ctx.state !== 'running') {
+        ctx.resume().then(() => this._syncContext(ctx), () => {
+          if (this.context === ctx && !this.enabled) this.onError();
+        });
+      }
+    } catch {
+      if (this.context === ctx) this.stop();
+      this.onError();
     }
+  }
+
+  _syncContext(ctx) {
+    if (this.context !== ctx) return;
+    if (ctx.state === 'closed') {
+      this.stop();
+      return;
+    }
+    if (ctx.state === 'running' && !this.rig) {
+      try {
+        this.rig = this._build(ctx);
+        if (this.world) this._sample(this.world);
+        this.setPaused(this.paused);
+        const rig = this.rig;
+        rig.timer = window.setInterval(() => this._schedule(rig), 55);
+        this._schedule(rig);
+      } catch {
+        this.stop();
+        this.onError();
+        return;
+      }
+    }
+    this.onChange();
+  }
+
+  stop() {
+    const ctx = this.context;
+    this.context = null;
+    if (ctx) ctx.onstatechange = null;
+    if (this.rig) this._release(this.rig);
+    else if (ctx && ctx.state !== 'closed') ctx.close().catch(() => {});
+    this.onChange();
   }
 
   _build(ctx) {
