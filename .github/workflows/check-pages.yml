@@ -23,7 +23,7 @@ jobs:
         run: |
           set -euo pipefail
           site=https://frnkptrln.github.io/feldwesen
-          for file in index.html film/index.html film/cover.jpg film/feldwesen-fluoreszenz.mp4; do
+          for file in index.html brains/index.html film/index.html film/cover.jpg film/feldwesen-fluoreszenz.mp4; do
             route="$file"
             if [[ "$file" == *index.html ]]; then route="${file%index.html}"; fi
             printf 'Checking %s/%s\n' "$site" "$route"
