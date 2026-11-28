@@ -1,0 +1,35 @@
+name: Check the published web edition
+on:
+  workflow_run:
+    workflows: ["pages build and deployment"]
+    types: [completed]
+  pull_request:
+    paths: [.github/workflows/check-pages.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || 'gh-pages' }}
+          persist-credentials: false
+      - name: Compare the public pages and media with the published revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          site=https://frnkptrln.github.io/feldwesen
+          for file in index.html film/index.html film/cover.jpg film/feldwesen-fluoreszenz.mp4; do
+            route="$file"
+            if [[ "$file" == *index.html ]]; then route="${file%index.html}"; fi
+            printf 'Checking %s/%s\n' "$site" "$route"
+            curl --fail --silent --show-error --location --retry 3 --retry-all-errors \
+              --max-time 30 "$site/$route" --output "$RUNNER_TEMP/served-file"
+            cmp "$file" "$RUNNER_TEMP/served-file"
+          done
