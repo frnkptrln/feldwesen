@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="A variant of Feldwesen: every organism inherits the size of its brain, and every neuron costs energy. Do brains grow when the world is made of others?">
+<title data-de="Feldwesen · Wo Gehirne wachsen">Feldwesen · Where brains grow</title>
+<link rel="alternate" hreflang="en" href="?lang=en">
+<link rel="alternate" hreflang="de" href="?lang=de">
+<style>
+/* VOICE   a research toy at night under the microscope: quiet text, loud picture
+   IDEA    a glowing culture in dark field, beside it the protocol that knows only three worlds
+   PICTURE the running world, large, with glow and trails; below it the curve that answers the question
+   COLOUR  the colony's palette: ground #111410, ink #f0f2e9, lime and lilac; species in the full spectrum, brain size from cold blue to white
+   TYPE    the colony's sans stack, tabular figures
+   LAYOUT  laptop: title on top, world left, protocol right; phone: title, world, protocol, measurement */
+:root{color-scheme:dark;--bg:#111410;--panel:#191c18;--line:#343a30;--ink:#f0f2e9;--mute:#b5bcae;--acc:#dcf980;--sans:Geist,Inter,"Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.6rem 1.4rem;font-size:15px}
+.top a{color:#d3e3a8;text-underline-offset:.25em}
+.top a:hover,.top a:focus-visible{color:#fff}
+.languages{display:inline-flex;gap:.65rem}
+.languages [aria-current="true"]{color:var(--ink);text-decoration-thickness:.13em}
+header{margin-top:clamp(22px,4vh,44px)}
+h1 i{font-style:normal;font-weight:400;color:var(--mute)}
+.wrap{max-width:1320px;margin:0 auto;padding:clamp(18px,2.6vw,36px) max(3.5vw,16px,env(safe-area-inset-left,0px))}
+h1{font-size:clamp(32px,4.4vw,50px);line-height:1.05;letter-spacing:-.02em;font-weight:600;margin:0 0 10px;text-wrap:balance}
+.lede{margin:0;color:var(--mute);max-width:72ch}
+.main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(16px,2.4vw,32px);margin-top:22px;align-items:start}
+.stage{position:relative;aspect-ratio:1/1;background:#060909;border-radius:6px;overflow:hidden;box-shadow:0 0 0 1px var(--line)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.dead{position:absolute;left:0;right:0;bottom:0;padding:12px 16px;background:rgba(3,5,5,.86);font-size:15px;display:none}
+.hud{position:absolute;left:10px;top:10px;padding:4px 9px;border-radius:4px;background:rgba(3,5,5,.66);color:#cfdad5;font-size:13px;font-variant-numeric:tabular-nums;pointer-events:none;white-space:nowrap}
+.zb{position:absolute;right:10px;bottom:10px;display:flex;gap:6px}
+.zb button{min-width:44px;min-height:44px;border-radius:8px;border:1px solid #2c3d38;background:rgba(3,5,5,.72);color:var(--ink);font:inherit;font-size:17px;cursor:pointer}
+.stage canvas{cursor:grab;touch-action:pan-y}
+.side{display:grid;gap:16px}
+.group{display:grid;gap:6px}
+.group h2{font-size:14px;font-weight:600;color:var(--mute);margin:0}
+.seg{display:flex;flex-wrap:wrap;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px}
+.seg button{flex:1 1 auto;min-height:40px;padding:0 12px;border:0;border-radius:6px;background:transparent;color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+.seg button:hover{background:#18231f}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
+.hint{font-size:14px;color:var(--mute);margin:0}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;border-top:1px solid var(--line);padding-top:14px}
+.figs div{font-size:14px;color:var(--mute)}
+.figs b{display:block;font-size:clamp(24px,2.6vw,32px);font-weight:600;color:var(--ink);line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.figs .hot b{color:var(--acc)}
+.hist{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:3px;align-items:end;height:78px}
+.hist i{display:block;border-radius:2px 2px 0 0;min-height:1px}
+.hlab{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:3px;font-size:13px;color:var(--mute);text-align:center;font-variant-numeric:tabular-nums}
+.chart{position:relative;height:130px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+.chart svg{position:absolute;inset:0;width:100%;height:100%}
+.chart text,.rchart text{fill:var(--mute);font-size:13px;font-family:inherit}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.b{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+.b:hover{border-color:var(--mute)}
+.ctrl label{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mute)}
+.ctrl input[type=number]{width:6em;min-height:44px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:#0b1312;color:var(--ink);font:inherit;font-size:16px}
+.ctrl input[type=range]{width:110px;accent-color:var(--ink)}
+.res{margin-top:clamp(32px,5vw,60px);border-top:1px solid var(--line);padding-top:clamp(20px,3vw,34px)}
+.res h2{font-size:clamp(24px,3vw,34px);line-height:1.1;letter-spacing:-.02em;font-weight:600;margin:0 0 10px;text-wrap:balance}
+.res p{max-width:72ch;margin:0 0 12px}
+.rgrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:start;margin-top:18px}
+.rchart{position:relative;height:300px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+.rchart svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mute);margin-top:8px}
+.legend i{display:inline-block;width:14px;height:3px;margin-right:6px;vertical-align:middle}
+.note{font-size:14px;color:var(--mute)}
+.res a{color:#d3e3a8;text-underline-offset:.2em}
+.res a:hover,.res a:focus-visible{color:#fff}
+.left{display:grid;gap:16px}
+.insp{display:grid;gap:6px}
+.insp h2{font-size:14px;font-weight:600;color:var(--mute);margin:0}
+.netbox{position:relative;height:250px;display:none}
+.netbox svg{position:absolute;inset:0;width:100%;height:100%}
+.netbox text{fill:var(--mute);font-size:13px;font-family:inherit}
+footer{margin-top:28px;font-size:13px;color:var(--mute)}
+@media(max-width:820px){.main,.rgrid{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="top" aria-label="Navigation">
+<a id="pieces" href="https://frnkptrln.github.io/pieces/#feldwesen" data-de="← Zurück zu den Stücken">← Selected pieces</a>
+<a id="colony" href="../?lang=en" data-de="Die Kolonie betreten →">Enter the colony →</a>
+<span class="languages" role="group" aria-label="Language" data-de-aria-label="Sprache"><a href="?lang=en" lang="en" hreflang="en" aria-label="English" aria-current="true">EN</a><a href="?lang=de" lang="de" hreflang="de" aria-label="Deutsch">DE</a></span>
+</nav>
+<header>
+<h1>Feldwesen <i data-de="· Wo Gehirne wachsen">· Where brains grow</i></h1>
+<p class="lede" data-de="Alle beginnen als Reflex. Jeder Nachkomme erbt die Gehirngröße, manchmal mit einem Neuron mehr oder weniger, und jedes Neuron kostet Energie. Die Organismen ziehen einander an, stoßen sich ab und fressen sich gegenseitig. Lohnt sich ein Gehirn, wenn die Welt aus Gehirnen besteht?">Everyone starts as a reflex. Each offspring inherits its brain size, sometimes with one neuron more or less, and every neuron costs energy. The organisms attract, repel and eat each other. Does a brain pay when the world is made of brains?</p>
+</header>
+
+<div class="main">
+<div class="left">
+<div class="stage"><canvas id="world" aria-label="The running world. Scroll to zoom, drag to pan, double-click to reset. Click an organism to see its brain." data-de-aria-label="Die laufende Welt. Mausrad zoomt, Ziehen verschiebt, Doppelklick setzt zurück. Ein Klick auf einen Organismus zeigt sein Gehirn."></canvas><div class="hud" id="hud"></div><div class="zb" id="zb"><button id="z-in" aria-label="Zoom in" data-de-aria-label="Hineinzoomen">+</button><button id="z-out" aria-label="Zoom out" data-de-aria-label="Herauszoomen">−</button><button id="z-0" aria-label="Whole world" data-de-aria-label="Ganze Welt">1×</button></div><div class="dead" id="dead" data-de="Ausgestorben. Neuer Seed oder andere Welt.">Extinct. Try another seed or another world.</div></div>
+<div class="insp"><h2 data-de="Ein Gehirn">A brain</h2><p class="hint" id="insp-t"></p><div class="netbox" id="netbox"><svg id="net" role="img" aria-label="The network of the chosen organism" data-de-aria-label="Das Netz des gewählten Organismus"></svg></div></div>
+</div>
+
+<div class="side">
+<div class="group">
+<h2 data-de="Welt">World</h2>
+<div class="seg" data-key="mode"><button data-v="allein" aria-pressed="false" data-de="Allein">Alone</button><button data-v="beruehren" aria-pressed="false" data-de="Berühren">Touch</button><button data-v="fressen" aria-pressed="true" data-de="Fressen">Eat</button></div>
+<p class="hint" id="h-mode"></p>
+</div>
+<div class="group">
+<h2 data-de="Farbe">Colour</h2>
+<div class="seg" data-key="color" id="seg-color"><button data-v="art" aria-pressed="true" data-de="Art">Species</button><button data-v="gehirn" aria-pressed="false" data-de="Gehirn">Brain</button><button data-v="linie" aria-pressed="false" data-de="Linie">Lineage</button></div>
+<p class="hint" id="h-color"></p>
+</div>
+
+<div class="figs">
+<div><b id="f-n">0</b><span data-de="Organismen">Organisms</span></div>
+<div class="hot"><b id="f-h">0.00</b><span data-de="Neuronen im Mittel">Neurons on average</span></div>
+<div><b id="f-t">0</b><span>Ticks</span></div>
+</div>
+<div>
+<div class="hist" id="hist"></div>
+<div class="hlab" id="hlab"></div>
+<p class="hint" data-de="Wie viele Organismen wie viele Neuronen tragen, 0 bis 12">How many organisms carry how many neurons, 0 to 12</p>
+</div>
+<div class="chart"><svg id="chart" role="img" aria-label="Mean brain size over time" data-de-aria-label="Mittlere Gehirngröße über die Zeit"></svg></div>
+
+<div class="ctrl">
+<button class="b" id="b-run">Pause</button>
+<button class="b" id="b-new" data-de="Neu starten">Restart</button>
+<label>Seed <input type="number" id="seed" min="1" step="1" value="1"></label>
+<label><span data-de="Tempo">Speed</span> <input type="range" id="tempo" min="1" max="6" value="1"></label>
+</div>
+<p class="hint" data-de="Sinne: Futter und sein Gefälle, wie viele andere in der Nähe sind und wie verwandt, wo der nächste Fremde steht, eigene Energie. Entscheidungen: Drehen, Tempo, Haften, Beißen, Teilen. Anziehung und Abstoßung hängen von der erblichen Artmarke ab. Wer von Verwandten umgeben ist, wird seltener gebissen.">Senses: food and its gradient, how many others are near and how related they are, where the nearest stranger is, own energy. Decisions: turn, speed, stick, bite, divide. Attraction and repulsion depend on the heritable species tag; an organism surrounded by kin is bitten less often.</p>
+</div>
+</div>
+
+<section class="res" id="res">
+<!--RESULTS-->
+</section>
+
+<footer data-de="Eine Variante von Feldwesen. Gleicher Seed und gleiche Welt ergeben denselben Verlauf, im selben Browser. Skizze: Claude, 28. November 2026.">A variant of Feldwesen. The same seed and world give the same run in the same browser. Sketch: Claude, 28 November 2026.</footer>
+</div>
+
+<script type="application/json" id="resdata">/*RESDATA*/</script>
+<script>
+/*SIMSRC*/
+function GLUE(scope, A) {
+  let W = null, pos = null, col = null, fld = null;
+  const HC = [[48,66,104],[70,190,255],[90,235,170],[200,240,90],[255,205,70],[255,140,60],[255,85,95],[255,110,215],[255,240,250]];
+  scope.onmessage = e => {
+    const m = e.data;
+    if (m.cmd === 'init') { W = new A.World(m.opts); send(m.color, []); return; }
+    if (m.cmd === 'frame' && W) { for (let i = 0; i < m.ticks && W.n > 0; i++) W.step(); send(m.color, m.bufs || []); }
+    if (m.cmd === 'pick' && W) {
+      const G = W.c.G; let best = 9, bi = -1;
+      for (let j = 0; j < W.n; j++) { let dx = Math.abs(W.x[j] - m.x), dy = Math.abs(W.y[j] - m.y); if (dx > G / 2) dx = G - dx; if (dy > G / 2) dy = G - dy; const d2 = dx * dx + dy * dy; if (d2 < best) { best = d2; bi = j; } }
+      if (bi < 0) { scope.postMessage({ cmd: 'pick', found: false }); return; }
+      W.think(bi);
+      const NI = A.NI, NO = A.NO, L = 3 + NO * (NI + 1) + W.h[bi] * (NI + 1 + NO);
+      scope.postMessage({ cmd: 'pick', found: true, h: W.h[bi], E: W.E[bi], age: W.age[bi], lin: W.lin[bi], tag: W.tag[bi], g: Array.from(W.g.subarray(bi * A.GLEN, bi * A.GLEN + L)), inp: Array.from(W.inp), out: Array.from(W.out) });
+    }
+  };
+  function send(color, bufs) {
+    const n = W.n, M = W.c.NMAX, G = W.c.G;
+    pos = bufs[0] && bufs[0].byteLength >= M * 8 ? new Float32Array(bufs[0]) : new Float32Array(M * 2);
+    col = bufs[1] && bufs[1].byteLength >= M * 4 ? new Uint8Array(bufs[1]) : new Uint8Array(M * 4);
+    fld = bufs[2] && bufs[2].byteLength >= G * G ? new Uint8Array(bufs[2]) : new Uint8Array(G * G);
+    for (let j = 0; j < n; j++) {
+      pos[2 * j] = W.x[j]; pos[2 * j + 1] = W.y[j];
+      let r, g, b;
+      if (color === 'gehirn') { const c = HC[W.h[j] > 8 ? 8 : W.h[j]]; r = c[0]; g = c[1]; b = c[2]; }
+      else {
+        const hue = color === 'linie' ? (W.lin[j] * 0.6180339887) % 1 : W.tag[j], s = color === 'linie' ? 0.62 : 0.78;
+        const i6 = Math.floor(hue * 6), f = hue * 6 - i6, p = 1 - s, q = 1 - f * s, t = 1 - (1 - f) * s;
+        switch (((i6 % 6) + 6) % 6) { case 0: r = 1; g = t; b = p; break; case 1: r = q; g = 1; b = p; break; case 2: r = p; g = 1; b = t; break; case 3: r = p; g = q; b = 1; break; case 4: r = t; g = p; b = 1; break; default: r = 1; g = p; b = q; }
+        r *= 255; g *= 255; b *= 255;
+      }
+      const o = 4 * j; col[o] = r; col[o + 1] = g; col[o + 2] = b; col[o + 3] = Math.min(255, 255 * W.E[j] / W.c.Erep);
+    }
+    const F = W.F; for (let i = 0; i < G * G; i++) { const v = Math.sqrt(F[i] / 0.6) * 255; fld[i] = v > 255 ? 255 : v; }
+    const fl = new Float32Array(W.flash); W.flash.length = 0;
+    const stats = { t: W.t, n, H: W.meanH(), hist: W.hHist(), kills: W.kills, G };
+    scope.postMessage({ cmd: 'frame', n, pos, col, fld, fl, stats }, [pos.buffer, col.buffer, fld.buffer, fl.buffer]);
+  }
+}
+</script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const cv = $('#world');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const st = { mode: 'fressen', color: 'art', seed: 1, tempo: 1, run: !reduce };
+let LANG = new URL(location.href).searchParams.get('lang') === 'de' ? 'de' : 'en';
+const T = (en, de) => LANG === 'de' ? de : en;
+const HINT = {
+  mode: {
+    allein: ['The others are invisible and untouchable. They share only the food. This is the control.', 'Die anderen sind unsichtbar und unberührbar. Nur das Futter teilen sie sich. Das ist die Kontrolle.'],
+    beruehren: ['Organisms sense each other, attract and repel. Nobody can bite.', 'Organismen spüren einander, ziehen einander an und stoßen sich ab. Beißen kann niemand.'],
+    fressen: ['As with touch, and they can bite strangers and take their energy.', 'Wie Berühren, dazu können sie Fremde beißen und deren Energie nehmen.']
+  },
+  color: {
+    art: ['Colour is the heritable species tag. Similar colour means related.', 'Farbe ist die erbliche Artmarke. Ähnliche Farbe heißt verwandt.'],
+    gehirn: ['Dark blue means no neuron, light blue one, green two, yellow four, red six, white eight or more.', 'Dunkelblau heißt kein Neuron, Hellblau eins, Grün zwei, Gelb vier, Rot sechs, Weiß acht und mehr.'],
+    linie: ['Colour is the founding lineage.', 'Farbe ist die Gründerlinie.']
+  }
+};
+const hintText = (k, v) => HINT[k][v][LANG === 'de' ? 1 : 0];
+function hints() { $('#h-mode').textContent = hintText('mode', st.mode); $('#h-color').textContent = hintText('color', st.color); }
+const HC = ['rgb(48,66,104)','rgb(70,190,255)','rgb(90,235,170)','rgb(200,240,90)','rgb(255,205,70)','rgb(255,140,60)','rgb(255,85,95)','rgb(255,110,215)','rgb(255,240,250)'];
+const fmt = (v, d = 0) => v.toLocaleString(LANG === 'de' ? 'de-DE' : 'en-GB', { minimumFractionDigits: d, maximumFractionDigits: d });
+
+// renderer: WebGL2 with fading trails and glow, Canvas 2D if that fails
+function makeGL(canvas) {
+  const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, premultipliedAlpha: false });
+  if (!gl) return null;
+  const half = !!gl.getExtension('EXT_color_buffer_float');
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  const prog = (vs, fs) => { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return p; };
+  const VQ = `#version 300 es
+  out vec2 uv; void main(){ vec2 p = vec2(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0); uv = p * 0.5 + 0.5; gl_Position = vec4(p, 0.0, 1.0); }`;
+  const pFade = prog(VQ, `#version 300 es
+  precision highp float; uniform float fade; out vec4 o; void main(){ o = vec4(0.0, 0.0, 0.0, fade); }`);
+  const pPts = prog(`#version 300 es
+  layout(location=0) in vec2 pos; layout(location=1) in vec4 col;
+  uniform float G; uniform float size; uniform vec2 C; uniform float Z; out vec4 vc;
+  void main(){ vec2 r = pos - C; r -= G * floor(r / G + 0.5); vec2 p = r / (0.5 * G) * Z;
+    gl_Position = vec4(p.x, -p.y, 0.0, 1.0); gl_PointSize = 2.2 * max(3.0, size * Z) * (0.85 + 0.3 * col.a); vc = col; }`, `#version 300 es
+  precision highp float; in vec4 vc; uniform float gain; uniform float sharp; out vec4 o;
+  void main(){ vec2 d = (gl_PointCoord * 2.0 - 1.0) * 2.2; float r = length(d); if (r > 2.2) discard;
+    float body = smoothstep(1.0, 0.72, r), shade = 0.5 + 0.5 * sqrt(max(0.0, 1.0 - r * r));
+    vec2 hl = d - vec2(-0.32, -0.36); float spec = exp(-dot(hl, hl) * 7.0) * 0.45 * sharp;
+    float halo = exp(-r * r * 1.15) * mix(0.3, 0.12, sharp);
+    vec3 c = vc.rgb * (body * mix(1.0, shade, sharp) + halo) + vec3(spec * body);
+    o = vec4(c * gain * (0.45 + 0.55 * vc.a), 1.0); }`);
+  const pComp = prog(VQ, `#version 300 es
+  precision highp float; in vec2 uv; uniform sampler2D tr; uniform sampler2D fd; uniform vec2 C; uniform float Z; uniform float G; out vec4 o;
+  void main(){ vec3 t = texture(tr, uv).rgb; vec2 w = C + vec2(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0) * (0.5 * G) / Z; float f = texture(fd, w / G).r;
+    vec3 c = vec3(0.012, 0.018, 0.02) + f * f * vec3(0.04, 0.13, 0.10) + t;
+    c = 1.0 - exp(-c * 1.5); o = vec4(c, 1.0); }`);
+  const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+  const bp = gl.createBuffer(), bc = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, bp); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, bc); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.UNSIGNED_BYTE, true, 0, 0);
+  const fvao = gl.createVertexArray(); gl.bindVertexArray(fvao);
+  const bf = gl.createBuffer(), bfc = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, bf); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, bfc); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.UNSIGNED_BYTE, true, 0, 0);
+  gl.bindVertexArray(null);
+  const ftex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, ftex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+  let ttex = null, fbo = null, W = 0, H = 0;
+  function size() {
+    const d = Math.min(2, window.devicePixelRatio || 1), w = Math.max(64, Math.round(canvas.clientWidth * d)), h = Math.max(64, Math.round(canvas.clientHeight * d));
+    if (w === W && h === H) return; W = w; H = h; canvas.width = w; canvas.height = h;
+    if (ttex) gl.deleteTexture(ttex); if (fbo) gl.deleteFramebuffer(fbo);
+    ttex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, ttex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, half ? gl.RGBA16F : gl.RGBA8, w, h, 0, gl.RGBA, half ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    fbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, ttex, 0);
+    gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+  let flashCol = new Uint8Array(0), lastG = 160;
+  const view = { cx: 80, cy: 80, z: 1 };
+  return {
+    kind: 'webgl', view,
+    draw(d) {
+      size();
+      const G = d.stats.G, px = W / G; lastG = G;
+      gl.bindTexture(gl.TEXTURE_2D, ftex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, G, G, 0, gl.RED, gl.UNSIGNED_BYTE, d.fld.subarray(0, G * G));
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, W, H); gl.enable(gl.BLEND);
+      {
+        gl.useProgram(pFade); gl.blendFunc(gl.ZERO, gl.SRC_ALPHA); gl.uniform1f(gl.getUniformLocation(pFade, 'fade'), 0.84);
+        gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3);
+        gl.useProgram(pPts); gl.blendFunc(gl.ONE, gl.ONE);
+        gl.uniform1f(gl.getUniformLocation(pPts, 'G'), G); gl.uniform1f(gl.getUniformLocation(pPts, 'size'), px * 0.55); gl.uniform1f(gl.getUniformLocation(pPts, 'gain'), 0.5);
+        gl.uniform1f(gl.getUniformLocation(pPts, 'sharp'), Math.min(1, Math.max(0, (view.z - 1.5) / 4)));
+        gl.uniform2f(gl.getUniformLocation(pPts, 'C'), view.cx, view.cy); gl.uniform1f(gl.getUniformLocation(pPts, 'Z'), view.z);
+        gl.bindVertexArray(vao);
+        gl.bindBuffer(gl.ARRAY_BUFFER, bp); gl.bufferData(gl.ARRAY_BUFFER, d.pos.subarray(0, d.n * 2), gl.STREAM_DRAW);
+        gl.bindBuffer(gl.ARRAY_BUFFER, bc); gl.bufferData(gl.ARRAY_BUFFER, d.col.subarray(0, d.n * 4), gl.STREAM_DRAW);
+        gl.drawArrays(gl.POINTS, 0, d.n);
+        const fn = d.fl.length / 2;
+        if (fn) {
+          if (flashCol.length < fn * 4) { flashCol = new Uint8Array(fn * 8); flashCol.fill(255); }
+          gl.uniform1f(gl.getUniformLocation(pPts, 'size'), px * 1.3); gl.uniform1f(gl.getUniformLocation(pPts, 'gain'), 0.32); gl.uniform1f(gl.getUniformLocation(pPts, 'sharp'), 0);
+          gl.bindVertexArray(fvao);
+          gl.bindBuffer(gl.ARRAY_BUFFER, bf); gl.bufferData(gl.ARRAY_BUFFER, d.fl, gl.STREAM_DRAW);
+          gl.bindBuffer(gl.ARRAY_BUFFER, bfc); gl.bufferData(gl.ARRAY_BUFFER, flashCol.subarray(0, fn * 4), gl.STREAM_DRAW);
+          gl.drawArrays(gl.POINTS, 0, fn);
+        }
+      }
+      this.redraw();
+    },
+    redraw() {
+      if (!ttex) return; size();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.disable(gl.BLEND);
+      gl.useProgram(pComp); gl.bindVertexArray(null);
+      gl.uniform2f(gl.getUniformLocation(pComp, 'C'), view.cx, view.cy); gl.uniform1f(gl.getUniformLocation(pComp, 'Z'), view.z); gl.uniform1f(gl.getUniformLocation(pComp, 'G'), lastG);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, ttex); gl.uniform1i(gl.getUniformLocation(pComp, 'tr'), 0);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, ftex); gl.uniform1i(gl.getUniformLocation(pComp, 'fd'), 1);
+      gl.drawArrays(gl.TRIANGLES, 0, 3); gl.activeTexture(gl.TEXTURE0);
+    },
+    clear() { size(); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.bindFramebuffer(gl.FRAMEBUFFER, null); }
+  };
+}
+function make2D(canvas) {
+  const ctx = canvas.getContext('2d'); if (!ctx) return null;
+  let off = null, offc = null, img = null;
+  return {
+    kind: '2d', view: null,
+    redraw() {},
+    draw(d) {
+      const fresh = true, D = Math.min(2, window.devicePixelRatio || 1), w = Math.max(64, Math.round(canvas.clientWidth * D));
+      if (canvas.width !== w) { canvas.width = w; canvas.height = w; }
+      const G = d.stats.G, px = w / G;
+      if (!off) { off = document.createElement('canvas'); off.width = G; off.height = G; offc = off.getContext('2d'); img = offc.createImageData(G, G); }
+      for (let i = 0; i < G * G; i++) { const f = d.fld[i] / 255, o = 4 * i; img.data[o] = 3 + f * f * 10; img.data[o + 1] = 5 + f * f * 33; img.data[o + 2] = 5 + f * f * 26; img.data[o + 3] = 255; }
+      offc.putImageData(img, 0, 0);
+      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = fresh ? 0.22 : 1; ctx.imageSmoothingEnabled = true; ctx.drawImage(off, 0, 0, w, w); ctx.globalAlpha = 1;
+      if (!fresh) return;
+      ctx.globalCompositeOperation = 'lighter';
+      const s = Math.max(1.5, px * 0.7);
+      for (let j = 0; j < d.n; j++) { const o = 4 * j, k = (0.4 + 0.6 * d.col[o + 3] / 255) * 0.85; ctx.fillStyle = `rgb(${d.col[o] * k | 0},${d.col[o + 1] * k | 0},${d.col[o + 2] * k | 0})`; ctx.fillRect(d.pos[2 * j] * px - s / 2, d.pos[2 * j + 1] * px - s / 2, s, s); }
+      ctx.fillStyle = '#fff'; for (let i = 0; i < d.fl.length; i += 2) ctx.fillRect(d.fl[i] * px - 2, d.fl[i + 1] * px - 2, 4, 4);
+      ctx.globalCompositeOperation = 'source-over';
+    },
+    clear() { ctx.fillStyle = '#030505'; ctx.fillRect(0, 0, cv.width, cv.height); }
+  };
+}
+let R = null;
+try { R = makeGL(cv); } catch (e) { R = null; }
+if (!R) R = make2D(cv);
+const V = R.view;
+if (!V) $('#zb').style.display = 'none';
+function zoomAt(f, sx, sy) {
+  if (!V) return; const G = 160, r = cv.getBoundingClientRect();
+  const u = (sx - r.left) / r.width * 2 - 1, v = (sy - r.top) / r.height * 2 - 1;
+  const wx = V.cx + u * G / 2 / V.z, wy = V.cy + v * G / 2 / V.z;
+  V.z = Math.max(1, Math.min(16, V.z * f));
+  if (V.z === 1) { V.cx = G / 2; V.cy = G / 2; } else { V.cx = wx - u * G / 2 / V.z; V.cy = wy - v * G / 2 / V.z; }
+  R.redraw();
+}
+cv.addEventListener('wheel', e => { if (!V) return; e.preventDefault(); zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); }, { passive: false });
+let drag = null;
+cv.addEventListener('pointerdown', e => { if (!V || e.pointerType !== 'mouse') return; drag = { x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing'; });
+cv.addEventListener('pointermove', e => { if (!drag) return; const r = cv.getBoundingClientRect(), G = 160; V.cx -= (e.clientX - drag.x) / r.width * G / V.z; V.cy -= (e.clientY - drag.y) / r.height * G / V.z; drag = { x: e.clientX, y: e.clientY }; R.redraw(); });
+let downAt = null;
+cv.addEventListener('pointerdown', e => { downAt = { x: e.clientX, y: e.clientY }; });
+cv.addEventListener('pointerup', e => {
+  drag = null; cv.style.cursor = '';
+  if (!downAt || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 5) return;
+  const r = cv.getBoundingClientRect(), G = 160, z = V ? V.z : 1, cx = V ? V.cx : 80, cy = V ? V.cy : 80;
+  const wx = cx + ((e.clientX - r.left) / r.width * 2 - 1) * G / 2 / z, wy = cy + ((e.clientY - r.top) / r.height * 2 - 1) * G / 2 / z;
+  port.send({ cmd: 'pick', x: ((wx % G) + G) % G, y: ((wy % G) + G) % G });
+});
+cv.addEventListener('dblclick', () => { if (!V) return; V.z = 1; V.cx = 80; V.cy = 80; R.redraw(); });
+const mid = () => { const r = cv.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+$('#z-in').addEventListener('click', () => zoomAt(1.6, ...mid()));
+$('#z-out').addEventListener('click', () => zoomAt(1 / 1.6, ...mid()));
+$('#z-0').addEventListener('click', () => { if (!V) return; V.z = 1; V.cx = 80; V.cy = 80; R.redraw(); });
+let fps = 0, fpsN = 0, fpsT = performance.now(), tps = 0, tpsT0 = performance.now(), tpsK0 = 0;
+function hud(s) {
+  const now = performance.now();
+  if (now - tpsT0 > 1000) { tps = Math.max(0, (s.t - tpsK0) * 1000 / (now - tpsT0)); tpsT0 = now; tpsK0 = s.t; }
+  $('#hud').textContent = `zoom ${fmt(V ? V.z : 1, 1)}× · pop ${fmt(s.n)} · ${fmt(tps)} ${T('ticks/s', 'Ticks/s')} · ${fmt(fps)} fps`;
+}
+
+// simulation: a worker from this page's own code, or the main thread if workers are refused
+SIMSRC(window);
+let port = null;
+try {
+  const src = '(' + SIMSRC.toString() + ')(self);\n(' + GLUE.toString() + ')(self, self.ALife1);';
+  const w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+  port = { send: (m, tr) => w.postMessage(m, tr || []), set on(f) { w.onmessage = f; } };
+} catch (e) { port = null; }
+if (!port) {
+  const scope = {}; let handler = null;
+  scope.postMessage = d => setTimeout(() => handler && handler({ data: d }), 0);
+  GLUE(scope, window.ALife1);
+  port = { send: m => setTimeout(() => scope.onmessage({ data: m }), 0), set on(f) { handler = f; } };
+}
+let pending = false, spare = [], last = null, hist = [];
+port.on = e => {
+  const d = e.data;
+  if (d.cmd === 'pick') { picked = d.found ? d : null; drawNet(); return; }
+  pending = false;
+  if (d.cmd !== 'frame') return;
+  last = d; R.draw(d);
+  spare = [d.pos.buffer, d.col.buffer, d.fld.buffer];
+  const s = d.stats;
+  if (!hist.length || s.t - hist[hist.length - 1].t >= 20 || s.t < hist[hist.length - 1].t) { if (hist.length && s.t < hist[hist.length - 1].t) hist = []; hist.push({ t: s.t, H: s.H, n: s.n }); if (hist.length > 700) hist.splice(0, hist.length - 700); }
+  if (++frames % 4 === 0 || !st.run) { figures(s); chart(); hud(s); }
+  $('#dead').style.display = s.n === 0 ? 'block' : 'none';
+};
+let frames = 0;
+function request(ticks) { if (pending) return; pending = true; const b = spare; spare = []; port.send({ cmd: 'frame', ticks, color: st.color, bufs: b }, b); }
+function start() {
+  hist = []; pending = true; R.clear();
+  port.send({ cmd: 'init', opts: { mode: st.mode, seed: st.seed }, color: st.color });
+  hints();
+}
+$('#hlab').innerHTML = Array.from({ length: 13 }, (_, i) => `<span>${i}</span>`).join('');
+function figures(s) {
+  $('#f-n').textContent = fmt(s.n); $('#f-h').textContent = fmt(s.H, 2); $('#f-t').textContent = fmt(s.t);
+  const mx = Math.max(1, ...s.hist);
+  $('#hist').innerHTML = s.hist.map((v, i) => `<i style="height:${(100 * v / mx).toFixed(1)}%;background:${HC[Math.min(8, i)]}" title="${i === 1 ? T('1 neuron', '1 Neuron') : T(i + ' neurons', i + ' Neuronen')}: ${fmt(v)}"></i>`).join('');
+}
+let picked = null;
+const INL = [['Food', 'Futter'], ['Gradient ahead', 'Gefälle vorn'], ['Gradient sideways', 'Gefälle seitlich'], ['Neighbours', 'Nachbarn'], ['Kin', 'Verwandte'], ['Stranger sideways', 'Fremder seitlich'], ['Stranger near', 'Fremder nah'], ['Energy', 'Energie']];
+const OUTL = [['Turn', 'Drehen'], ['Speed', 'Tempo'], ['Stick', 'Haften'], ['Bite', 'Beißen'], ['Divide', 'Teilen']];
+const lab = pair => pair[LANG === 'de' ? 1 : 0];
+const INSP0 = () => T('Click an organism in the world to see its brain: senses on the left, hidden neurons in the middle, decisions on the right.', 'Klicke auf einen Organismus in der Welt, um sein Gehirn zu sehen: Sinne links, verborgene Neuronen in der Mitte, Entscheidungen rechts.');
+function drawNet() {
+  const box = $('#netbox'), s = $('#net');
+  if (!picked) { box.style.display = 'none'; $('#insp-t').textContent = T('Nobody there. Click right on an organism.', 'An der Stelle ist niemand. Klicke direkt auf einen Organismus.'); return; }
+  box.style.display = 'block';
+  const p = picked, NI = 8, NO = 5, h = p.h;
+  const size = h === 0 ? T('No hidden neuron, a pure reflex', 'Kein verborgenes Neuron, reiner Reflex') : h === 1 ? T('One hidden neuron', 'Ein verborgenes Neuron') : T(h + ' hidden neurons', h + ' verborgene Neuronen');
+  $('#insp-t').textContent = `${size} · ${T('energy', 'Energie')} ${fmt(p.E, 2)} · ${T(fmt(p.age) + ' ticks old', fmt(p.age) + ' Ticks alt')} · ${T('lineage', 'Linie')} ${p.lin}`;
+  const w = box.clientWidth, H = box.clientHeight; if (!w) return;
+  const xl = Math.min(118, w * 0.3), xr = w - Math.min(70, w * 0.2), xm = (xl + xr) / 2;
+  const yIn = i => 12 + (H - 24) * i / (NI - 1), yOut = q => 30 + (H - 60) * q / (NO - 1), yH = k => h === 1 ? H / 2 : 20 + (H - 40) * k / Math.max(1, h - 1);
+  const col = v => v > 0 ? '#dcf980' : '#7fb2ff', wd = v => Math.min(4, 0.3 + Math.abs(v) * 1.2).toFixed(2), op = v => Math.min(0.9, 0.15 + Math.abs(v) * 0.35).toFixed(2);
+  let o = '', g = p.g, base = 3;
+  for (let q = 0; q < NO; q++) { for (let i = 0; i < NI; i++) { const v = g[base + q * (NI + 1) + i]; o += `<line x1="${xl}" y1="${yIn(i)}" x2="${xr}" y2="${yOut(q)}" stroke="${col(v)}" stroke-width="${wd(v) * 0.6}" opacity="${op(v) * 0.5}"/>`; } }
+  const hb = base + NO * (NI + 1);
+  for (let k = 0; k < h; k++) {
+    const b = hb + k * (NI + 1 + NO);
+    for (let i = 0; i < NI; i++) { const v = g[b + i]; o += `<line x1="${xl}" y1="${yIn(i)}" x2="${xm}" y2="${yH(k)}" stroke="${col(v)}" stroke-width="${wd(v)}" opacity="${op(v)}"/>`; }
+    for (let q = 0; q < NO; q++) { const v = g[b + NI + 1 + q]; o += `<line x1="${xm}" y1="${yH(k)}" x2="${xr}" y2="${yOut(q)}" stroke="${col(v)}" stroke-width="${wd(v)}" opacity="${op(v)}"/>`; }
+  }
+  const node = (x, y, a) => `<circle cx="${x}" cy="${y}" r="6" fill="rgb(${Math.round(120 + 135 * Math.max(0, a))},${Math.round(130 + 100 * Math.abs(a))},${Math.round(140 + 115 * Math.max(0, -a))})" stroke="#070b0b" stroke-width="2"/>`;
+  for (let i = 0; i < NI; i++) o += node(xl, yIn(i), p.inp[i]) + `<text x="${xl - 10}" y="${yIn(i) + 4}" text-anchor="end">${lab(INL[i])}</text>`;
+  for (let k = 0; k < h; k++) o += node(xm, yH(k), 0);
+  for (let q = 0; q < NO; q++) o += node(xr, yOut(q), p.out[q]) + `<text x="${xr + 10}" y="${yOut(q) + 4}">${lab(OUTL[q])}</text>`;
+  s.innerHTML = o;
+}
+function chart() {
+  const s = $('#chart'), box = s.parentElement, w = box.clientWidth, h = box.clientHeight;
+  if (!w || hist.length < 2) { s.innerHTML = ''; return; }
+  const m = { l: 34, r: 10, t: 12, b: 22 }, t0 = hist[0].t, t1 = hist[hist.length - 1].t;
+  const mx = Math.max(1, Math.ceil(Math.max(...hist.map(p => p.H)) + 0.25));
+  const X = t => m.l + (w - m.l - m.r) * (t - t0) / Math.max(1, t1 - t0), Y = v => h - m.b - (h - m.t - m.b) * v / mx;
+  let o = '';
+  for (let v = 0; v <= mx; v++) o += `<line x1="${m.l}" x2="${w - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#21302c"/><text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`;
+  o += `<polyline fill="none" stroke="#dcf980" stroke-width="2" stroke-linejoin="round" points="${hist.map(p => X(p.t).toFixed(1) + ',' + Y(p.H).toFixed(1)).join(' ')}"/>`;
+  o += `<text x="${m.l}" y="${h - 6}">Tick ${fmt(t0)}</text><text x="${w - m.r}" y="${h - 6}" text-anchor="end">${fmt(t1)}</text>`;
+  s.innerHTML = o;
+}
+function setPressed(seg, v) { seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v))); }
+document.querySelectorAll('.seg').forEach(seg => seg.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const k = seg.dataset.key, v = b.dataset.v; setPressed(seg, v); st[k] = v;
+  if (k === 'color') { hints(); if (!st.run && !pending) request(0); return; }
+  start();
+}));
+const runBtn = $('#b-run');
+const setRun = r => { st.run = r; runBtn.textContent = r ? 'Pause' : T('Resume', 'Weiter'); };
+runBtn.addEventListener('click', () => setRun(!st.run));
+$('#b-new').addEventListener('click', () => { const v = parseInt($('#seed').value, 10); st.seed = v > 0 ? v : 1; $('#seed').value = st.seed; start(); });
+$('#seed').addEventListener('change', () => $('#b-new').click());
+$('#tempo').addEventListener('input', e => { st.tempo = +e.target.value; });
+const ro = new ResizeObserver(() => { chart(); drawResults(); if (picked) drawNet(); }); ro.observe($('#chart').parentElement);
+const ro3 = new ResizeObserver(() => R.redraw()); ro3.observe(cv);
+function loop() { if (st.run) request(st.tempo); fpsN++; const now = performance.now(); if (now - fpsT > 1000) { fps = fpsN * 1000 / (now - fpsT); fpsN = 0; fpsT = now; } requestAnimationFrame(loop); }
+
+// measured results, drawn at real pixel size
+let RES = null; try { RES = JSON.parse($('#resdata').textContent); } catch (e) { RES = null; }
+const MC = { allein: '#8f9a86', beruehren: '#caacff', fressen: '#dcf980' };
+function drawResults() {
+  const s = $('#rsvg'); if (!s || !RES) return;
+  const box = s.parentElement, w = box.clientWidth, h = box.clientHeight; if (!w) return;
+  const m = { l: 34, r: 14, t: 14, b: 26 }, T = RES.T, mx = RES.ymax;
+  const X = t => m.l + (w - m.l - m.r) * t / T, Y = v => h - m.b - (h - m.t - m.b) * v / mx;
+  let o = '';
+  for (let v = 0; v <= mx; v++) o += `<line x1="${m.l}" x2="${w - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#21302c"/><text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`;
+  for (const k of ['allein', 'beruehren', 'fressen']) {
+    const S = RES.modes[k]; if (!S) continue;
+    o += `<polygon fill="${MC[k]}" opacity=".14" points="${S.t.map((t, i) => X(t).toFixed(1) + ',' + Y(S.hi[i]).toFixed(1)).concat(S.t.map((t, i) => X(t).toFixed(1) + ',' + Y(S.lo[i]).toFixed(1)).reverse()).join(' ')}"/>`;
+    o += `<polyline fill="none" stroke="${MC[k]}" stroke-width="2.2" points="${S.t.map((t, i) => X(t).toFixed(1) + ',' + Y(S.mean[i]).toFixed(1)).join(' ')}"/>`;
+  }
+  const step = w < 520 ? 2000 : 1000;
+  for (let t = 0; t <= T; t += step) o += `<text x="${X(t)}" y="${h - 8}" text-anchor="${t === 0 ? 'start' : t === T ? 'end' : 'middle'}">${fmt(t)}</text>`;
+  s.innerHTML = o;
+}
+if (RES && $('#rsvg')) { const ro2 = new ResizeObserver(drawResults); ro2.observe($('#rsvg').parentElement); }
+
+// languages, as in the colony and the film: English in the markup, German beside it
+const staticText = Array.from(document.querySelectorAll('[data-de]'), node => ({ node, en: node.textContent, de: node.dataset.de }));
+const attrText = Array.from(document.querySelectorAll('[data-de-aria-label]'), node => ({ node, en: node.getAttribute('aria-label'), de: node.getAttribute('data-de-aria-label') }));
+const langLinks = document.querySelectorAll('.languages a');
+function applyLang(next) {
+  LANG = next === 'de' ? 'de' : 'en';
+  document.documentElement.lang = LANG;
+  for (const e of staticText) e.node.textContent = e[LANG];
+  for (const e of attrText) e.node.setAttribute('aria-label', e[LANG]);
+  for (const b of document.querySelectorAll('[data-lang]')) b.hidden = b.dataset.lang !== LANG;
+  $('#pieces').href = 'https://frnkptrln.github.io/pieces/' + (LANG === 'de' ? '?lang=de' : '') + '#feldwesen';
+  $('#colony').href = '../?lang=' + LANG;
+  for (const a of langLinks) {
+    const u = new URL(location.href); u.searchParams.set('lang', a.hreflang); a.href = u.href;
+    if (a.hreflang === LANG) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+  }
+  hints(); setRun(st.run);
+  if (picked) drawNet(); else $('#insp-t').textContent = INSP0();
+  if (last) { figures(last.stats); hud(last.stats); }
+  chart(); drawResults();
+}
+document.querySelector('.languages').addEventListener('click', e => {
+  const a = e.target.closest('a'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  if (location.href !== a.href) { try { history.pushState(null, '', a.href); } catch (err) { /* a local file can still switch in place */ } }
+  applyLang(a.hreflang);
+});
+window.addEventListener('popstate', () => applyLang(new URL(location.href).searchParams.get('lang')));
+const seed0 = parseInt(new URL(location.href).searchParams.get('seed'), 10);
+if (seed0 > 0) { st.seed = seed0; $('#seed').value = seed0; }
+applyLang(LANG);
+start();
+setRun(st.run);
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
