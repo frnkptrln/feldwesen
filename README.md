@@ -64,4 +64,4 @@ node brains/control.js beruehren 1 6000
 
 ## Publishing
 
-The website is served from the root of `gh-pages`. For a web release, advance that branch to the reviewed `main` commit in GitHub. The public-site check compares the browser edition, film page, poster and video with the deployed files. The Mac release uses the version in `native/Info.plist`.
+The website is served from the root of `gh-pages`. For a web release, advance that branch to the reviewed `main` commit in GitHub. The public-site check compares the browser edition, the variant under `brains/`, the film page, poster and video with the deployed files. The Mac release uses the version in `native/Info.plist`.
