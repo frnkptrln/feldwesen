@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Build brains/index.html: the simulation core, the page, the measured runs and their drift control in one file.
+"""Build brains/index.html: the simulation core, the page, the measured runs and their drift control and the cost test in one file.
 
 Usage from the repository root: python3 brains/build.py
 """
-import hashlib, html, json, os, statistics as stt
+import hashlib, html, itertools, json, os, statistics as stt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 read = lambda name: open(os.path.join(HERE, name), encoding='utf-8').read()
 
-sim, page, runs_text, control_text = read('src/sim.js'), read('src/page.html'), read('runs.jsonl'), read('control.jsonl')
-digest = hashlib.sha256((sim + page + runs_text + control_text + read('build.py')).encode('utf-8')).hexdigest()
+sim, page, runs_text, control_text, cost_text = read('src/sim.js'), read('src/page.html'), read('runs.jsonl'), read('control.jsonl'), read('cost.jsonl')
+digest = hashlib.sha256((sim + page + runs_text + control_text + cost_text + read('build.py')).encode('utf-8')).hexdigest()
 
 # the core is an IIFE for Node; in the page it becomes a named function the worker can be built from
 head, tail = "(function (root) {", "})(typeof self !== 'undefined' ? self : this);"
@@ -55,7 +55,23 @@ assert all(b <= K / 5 for b in S['fressen']['below'])                           
 assert all(S['beruehren']['inside']) and min(S['beruehren']['below']) < K / 2 < max(S['beruehren']['below'])   # touch: both sides of the median
 assert S['allein']['depth'] < S['beruehren']['depth'] < S['fressen']['depth']
 
-words = {'en': {4: 'four'}, 'de': {4: 'vier'}}
+# cost test: eating with free neurons against the usual cost, the same seeds, both read at the same tick.
+# Each run counts as one number, how many of the K neutral traits lie below brain size.
+tests = [json.loads(line) for line in cost_text.splitlines() if line.strip()]
+CT = tests[0]['T']
+at = lambda c: next(p for p in c['tr'] if p['t'] == CT)['below']
+free = {c['seed']: at(c) for c in tests if c.get('neuron') == 0}
+paid = {**{s: at(con['fressen', s]) for s in seeds}, **{c['seed']: at(c) for c in tests if 'neuron' not in c}}
+assert all(c['mode'] == 'fressen' and c['T'] == CT and c['K'] == K for c in tests) and set(free) == set(paid) and len(tests) == 2 * len(free) - len(seeds)
+def wins(x, y): return sum((a > b) + 0.5 * (a == b) for a in x for b in y)
+pool, half = [*free.values(), *paid.values()], len(free)
+seen = abs(wins(pool[:half], pool[half:]) - half * half / 2)
+perm = [wins([pool[i] for i in c], [pool[i] for i in range(2 * half) if i not in c]) for c in itertools.combinations(range(2 * half), half)]
+pval = sum(abs(u - half * half / 2) >= seen for u in perm) / len(perm)
+free_mean, paid_mean = stt.mean(free.values()), stt.mean(paid.values())
+assert paid_mean < free_mean < K / 2 and pval > 0.05
+
+words = {'en': {4: 'four', 8: 'eight'}, 'de': {4: 'vier', 8: 'acht'}}
 def num(v, lang, d=2):
     s = f"{v:,.{d}f}"
     return s.replace(',', 'X').replace('.', ',').replace('X', '.') if lang == 'de' else s
@@ -81,12 +97,15 @@ def text(lang):
         'p3': (f"Measured against that, there is no sign in any of the three worlds that a brain pays. In {inside} of {len(rows)} runs brain size lies within the range of the neutral traits "
                f"(5th to 95th percentile), and in the twelfth below all {K}. Alone and with eating it stays below the neutral expectation on average, "
                f"with eating in all {w} runs in the lowest fifth. That fits a neuron that costs energy. Only with touch can it not be told apart from the neutral trait."),
+        'p3b': (f"Whether the cost is the reason stays open. In a further test with eating, {words[lang][len(free)]} seeds over {n(CT, 0)} ticks, neurons cost nothing. "
+                f"On average {n(free_mean, 0)} of the {K} neutral traits then lie below brain size, against {n(paid_mean, 0)} at the usual cost; pure chance would give {K // 2}. "
+                f"The runs scatter too widely to tell the two apart (permutation test, p = {n(pval)}). Even a free brain shows no advantage."),
         'p4': (f"The runs are also less independent than they look. Of the 5,000 founding lineages, {f('allein')} survive to the end alone, {f('beruehren')} with touch "
                f"and {f('fressen')} with eating. By then each world consists of a few families, and one early mutation in a family that prevails moves the mean. "
                f"That is why the bands are so wide."),
         'p5': ("An earlier sketch made the brain a switch, and the network did not reliably beat the reflex. Here inheritance decides, and the brain still shows no advantage: "
                "what grows with others is the number of generations, and brain size drifts along."),
-        'note': (f"Measured with this code in Node: {w} seeds per world over {n(T, 0)} ticks. The raw runs are in {{runs}}, the control in {{control}}. "
+        'note': (f"Measured with this code in Node: {w} seeds per world over {n(T, 0)} ticks. The raw runs are in {{runs}}, the control in {{control}}, the cost test in {{cost}}. "
                  f"The solid line is the mean, the band the range across seeds (at the end: alone {r('allein')}, touch {r('beruehren')}, eat {r('fressen')}). "
                  f"The dashed line is what a neutral trait is expected to reach on the same family trees. "
                  f"A neuron costs 0.0004 energy per tick; ten neurons cost a third of the basal metabolism."),
@@ -104,12 +123,15 @@ def text(lang):
                f"(5. bis 95. Perzentil), im zwölften unter allen {K}. Allein und beim Fressen bleibt sie im Mittel unter der neutralen Erwartung, "
                f"beim Fressen in allen {w} Läufen im untersten Fünftel. Das passt zu einem Neuron, das Energie kostet. "
                f"Nur beim Berühren lässt sie sich vom neutralen Merkmal nicht unterscheiden."),
+        'p3b': (f"Ob die Kosten der Grund sind, bleibt offen. In einem weiteren Test beim Fressen, {words[lang][len(free)]} Seeds über {n(CT, 0)} Ticks, kosten Neuronen nichts. "
+                f"Im Mittel liegen dann {n(free_mean, 0)} der {K} neutralen Merkmale unter der Gehirngröße, bei den üblichen Kosten {n(paid_mean, 0)}; reiner Zufall ergäbe {K // 2}. "
+                f"Die Läufe streuen zu stark, um beides zu unterscheiden (Permutationstest, p = {n(pval)}). Auch ein kostenloses Gehirn zeigt keinen Vorteil."),
         'p4': (f"Die Läufe sind außerdem weniger unabhängig, als sie aussehen. Von den 5.000 Gründerlinien sind am Ende allein {f('allein')} übrig, beim Berühren {f('beruehren')} "
                f"und beim Fressen {f('fressen')}. Jede Welt besteht dann aus wenigen Familien, und eine frühe Mutation in einer Familie, die sich durchsetzt, verschiebt das Mittel. "
                f"Deshalb sind die Flächen so breit."),
         'p5': ("In einer früheren Skizze war das Gehirn ein Schalter, und das Netz gewann gegen den Reflex nicht verlässlich. Hier entscheidet die Vererbung, "
                "und das Gehirn zeigt weiter keinen Vorteil: Mit anderen wächst die Zahl der Generationen, und die Gehirngröße driftet mit."),
-        'note': (f"Gemessen mit genau diesem Code in Node: {w} Seeds je Welt über {n(T, 0)} Ticks. Die Rohdaten liegen in {{runs}}, die Kontrolle in {{control}}. "
+        'note': (f"Gemessen mit genau diesem Code in Node: {w} Seeds je Welt über {n(T, 0)} Ticks. Die Rohdaten liegen in {{runs}}, die Kontrolle in {{control}}, der Kostentest in {{cost}}. "
                  f"Die durchgezogene Linie ist das Mittel, die Fläche die Spanne über die Seeds (am Ende: allein {r('allein')}, berühren {r('beruehren')}, fressen {r('fressen')}). "
                  f"Die gestrichelte Linie zeigt, was ein neutrales Merkmal auf denselben Stammbäumen erwarten lässt. "
                  f"Ein Neuron kostet 0,0004 Energie pro Tick, zehn Neuronen kosten ein Drittel des Grundumsatzes."),
@@ -122,7 +144,7 @@ def block(lang, inner):
 def both(fn):
     return ''.join(block(lang, fn(text(lang))) for lang in ('en', 'de'))
 def note(t):
-    return E(t['note']).replace('{runs}', f'<a href="{REPO}runs.jsonl">runs.jsonl</a>').replace('{control}', f'<a href="{REPO}control.jsonl">control.jsonl</a>')
+    return E(t['note']).replace('{runs}', f'<a href="{REPO}runs.jsonl">runs.jsonl</a>').replace('{control}', f'<a href="{REPO}control.jsonl">control.jsonl</a>').replace('{cost}', f'<a href="{REPO}cost.jsonl">cost.jsonl</a>')
 legend = ''.join(f'<span><i style="background:{c}"></i><span data-de="{de}">{en}</span></span>'
                  for en, de, c in [('Alone', 'Allein', '#8f9a86'), ('Touch', 'Berühren', '#caacff'), ('Eat', 'Fressen', '#dcf980')])
 legend += '<span><i class="dash"></i><span data-de="Neutrales Merkmal">Neutral trait</span></span>'
@@ -130,7 +152,7 @@ results = (both(lambda t: f"<h2>{E(t['h2'])}</h2><p>{E(t['p1'])}</p><p>{E(t['p2'
            + '<div class="rgrid"><div><div class="rchart"><svg id="rsvg" role="img" '
              'aria-label="Mean brain size over time in the three worlds, with the expectation for a neutral trait" '
              'data-de-aria-label="Mittlere Gehirngröße über die Zeit in den drei Welten, dazu die Erwartung für ein neutrales Merkmal"></svg></div>'
-           + f'<div class="legend">{legend}</div></div><div>' + both(lambda t: f"<p>{E(t['p3'])}</p><p>{E(t['p4'])}</p><p>{E(t['p5'])}</p>") + '</div></div>'
+           + f'<div class="legend">{legend}</div></div><div>' + both(lambda t: f"<p>{E(t['p3'])}</p><p>{E(t['p3b'])}</p><p>{E(t['p4'])}</p><p>{E(t['p5'])}</p>") + '</div></div>'
            + both(lambda t: f'<p class="note">{note(t)}</p>'))
 
 out = (page.replace('/*SIMSRC*/', simsrc).replace('<!--RESULTS-->', results).replace('/*RESDATA*/', json.dumps(data, separators=(',', ':')))
