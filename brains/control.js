@@ -3,8 +3,10 @@
 // but costs nothing and does nothing. A separate random stream keeps the world identical to the measured run.
 // Usage: node brains/control.js <allein|beruehren|fressen> <seed> <ticks> [energy per neuron and tick, default 0.0004]
 // The control behind the page: for s in 1 2 3 4; do for m in allein beruehren fressen; do node brains/control.js $m $s 6000; done; done > brains/control.jsonl
-// The cost test behind the page (free neurons, seeds 1 to 8, then the usual cost for the seeds that control.jsonl lacks):
-//   { for s in 1 2 3 4 5 6 7 8; do node brains/control.js fressen $s 2000 0; done; for s in 5 6 7 8; do node brains/control.js fressen $s 2000; done; } > brains/cost.jsonl
+// The cost test behind the page (free neurons, then the usual cost for the seeds that control.jsonl lacks; seeds 1 to 8 over 6000 ticks, 9 to 32 over 2000):
+//   { for s in $(seq 1 8); do node brains/control.js fressen $s 6000 0; done; for s in 5 6 7 8; do node brains/control.js fressen $s 6000; done
+//     for s in $(seq 9 32); do node brains/control.js fressen $s 2000 0; done; for s in $(seq 9 32); do node brains/control.js fressen $s 2000; done; } > brains/cost.jsonl
+// python3 brains/build.py computes the tests from it and prints them.
 const path = require('path');
 const { World } = require(path.join(__dirname, 'src', 'sim.js'));
 const [mode, seedS, TS, costS] = process.argv.slice(2); const seed = +seedS, T = +TS, K = 64, P = 0.05, HMAX = 12;
