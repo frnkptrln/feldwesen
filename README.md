@@ -53,13 +53,14 @@ A smaller sibling of the colony asks one question: does a brain pay when the wor
 
 The page reports the measured outcome. After 6,000 ticks brains are larger in both worlds with others than alone, in all four seeds. A drift control shows that chance is enough to explain it: neutral traits that ride on the same family trees, cost nothing and do nothing grow too, because the family trees are deeper where organisms meet. In eleven of the twelve runs brain size lies within the range of these traits (5th to 95th percentile), in the twelfth below all of them. No world shows a sign that a brain pays.
 
-The variant lives in `brains/`. Its simulation core, `brains/src/sim.js`, runs in the page and in Node. `brains/runs.jsonl` holds the twelve runs behind the page, `brains/control.jsonl` their drift control. To rebuild the page, check it, and repeat a run or its control:
+The variant lives in `brains/`. Its simulation core, `brains/src/sim.js`, runs in the page and in Node. `brains/runs.jsonl` holds the twelve runs behind the page, `brains/control.jsonl` their drift control and `brains/cost.jsonl` the test with free neurons. To rebuild the page, check it, and repeat a run, its control or a run with free neurons:
 
 ```sh
 python3 brains/build.py
 node tests/brains.cjs
 node brains/measure.js beruehren 1 6000
 node brains/control.js beruehren 1 6000
+node brains/control.js fressen 1 6000 0
 ```
 
 ## Publishing
