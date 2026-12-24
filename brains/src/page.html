@@ -10,7 +10,7 @@
 <link rel="alternate" hreflang="de" href="?lang=de">
 <style>
 /* VOICE   a research toy at night under the microscope: quiet text, loud picture
-   IDEA    a glowing culture in dark field, beside it the protocol that knows only three worlds
+   IDEA    a glowing culture in dark field, beside it the protocol that knows only four worlds
    PICTURE the running world, large, with glow and trails; below it the curve that answers the question
    COLOUR  the colony's palette: ground #111410, ink #f0f2e9, lime and lilac; species in the full spectrum, brain size from cold blue to white
    TYPE    the colony's sans stack, tabular figures
@@ -45,6 +45,8 @@ h1{font-size:clamp(32px,4.4vw,50px);line-height:1.05;letter-spacing:-.02em;font-
 .seg button:hover{background:#18231f}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
 .hint{font-size:14px;color:var(--mute);margin:0}
+.plant{display:grid;gap:8px;justify-items:start;margin-top:4px}
+.plant[hidden]{display:none}
 button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;border-top:1px solid var(--line);padding-top:14px}
 .figs div{font-size:14px;color:var(--mute)}
@@ -59,19 +61,21 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 .ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .b{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
 .b:hover{border-color:var(--mute)}
+.b:disabled{color:var(--mute);border-color:var(--line);cursor:default}
 .ctrl label{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mute)}
 .ctrl input[type=number]{width:6em;min-height:44px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:#0b1312;color:var(--ink);font:inherit;font-size:16px}
 .ctrl input[type=range]{width:110px;accent-color:var(--ink)}
 .res{margin-top:clamp(32px,5vw,60px);border-top:1px solid var(--line);padding-top:clamp(20px,3vw,34px)}
 .res h2{font-size:clamp(24px,3vw,34px);line-height:1.1;letter-spacing:-.02em;font-weight:600;margin:0 0 10px;text-wrap:balance}
 .res p{max-width:72ch;margin:0 0 12px}
-.rgrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:start;margin-top:18px}
+.rgrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:start;margin:18px 0 16px}
 .rchart{position:relative;height:360px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
 .rchart svg{position:absolute;inset:0;width:100%;height:100%}
 .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mute);margin-top:8px}
 .legend i{display:inline-block;width:14px;height:3px;margin-right:6px;vertical-align:middle}
 .legend i.dash{width:18px;height:0;border-top:2px dashed var(--mute)}
 .note{font-size:14px;color:var(--mute)}
+.res h2.next{margin-top:clamp(28px,4vw,48px)}
 .res a{color:#d3e3a8;text-underline-offset:.2em}
 .res a:hover,.res a:focus-visible{color:#fff}
 .left{display:grid;gap:16px}
@@ -96,7 +100,7 @@ footer{margin-top:28px;font-size:13px;color:var(--mute)}
 <p class="lede" data-de="Alle beginnen als Reflex. Jeder Nachkomme erbt die Gehirngröße, manchmal mit einem Neuron mehr oder weniger, und jedes Neuron kostet Energie. Die Organismen ziehen einander an, stoßen sich ab und fressen sich gegenseitig. Lohnt sich ein Gehirn, wenn die Welt aus Gehirnen besteht?">Everyone starts as a reflex. Each offspring inherits its brain size, sometimes with one neuron more or less, and every neuron costs energy. The organisms attract, repel and eat each other. Does a brain pay when the world is made of brains?</p>
 </header>
 
-<div class="main">
+<div class="main" id="culture">
 <div class="left">
 <div class="stage"><canvas id="world" aria-label="The running world. Scroll to zoom, drag to pan, double-click to reset. Click an organism to see its brain." data-de-aria-label="Die laufende Welt. Mausrad zoomt, Ziehen verschiebt, Doppelklick setzt zurück. Ein Klick auf einen Organismus zeigt sein Gehirn."></canvas><div class="hud" id="hud"></div><div class="zb" id="zb"><button id="z-in" aria-label="Zoom in" data-de-aria-label="Hineinzoomen">+</button><button id="z-out" aria-label="Zoom out" data-de-aria-label="Herauszoomen">−</button><button id="z-0" aria-label="Whole world" data-de-aria-label="Ganze Welt">1×</button></div><div class="dead" id="dead" data-de="Ausgestorben. Neuer Seed oder andere Welt.">Extinct. Try another seed or another world.</div></div>
 <div class="insp"><h2 data-de="Ein Gehirn">A brain</h2><p class="hint" id="insp-t"></p><div class="netbox" id="netbox"><svg id="net" role="img" aria-label="The network of the chosen organism" data-de-aria-label="Das Netz des gewählten Organismus"></svg></div></div>
@@ -105,8 +109,9 @@ footer{margin-top:28px;font-size:13px;color:var(--mute)}
 <div class="side">
 <div class="group">
 <h2 data-de="Welt">World</h2>
-<div class="seg" data-key="mode"><button data-v="allein" aria-pressed="false" data-de="Allein">Alone</button><button data-v="beruehren" aria-pressed="false" data-de="Berühren">Touch</button><button data-v="fressen" aria-pressed="true" data-de="Fressen">Eat</button></div>
+<div class="seg" data-key="mode"><button data-v="allein" aria-pressed="false" data-de="Allein">Alone</button><button data-v="beruehren" aria-pressed="false" data-de="Berühren">Touch</button><button data-v="fressen" aria-pressed="true" data-de="Fressen">Eat</button><button data-v="tagnacht" aria-pressed="false" data-de="Tag und Nacht">Day and night</button></div>
 <p class="hint" id="h-mode"></p>
+<div class="plant" id="plant" hidden><button class="b" id="b-plant" data-de="Jedem Fünfzigsten ein Neuron einpflanzen">Plant a neuron in one of fifty</button><p class="hint" id="h-plant"></p></div>
 </div>
 <div class="group">
 <h2 data-de="Farbe">Colour</h2>
@@ -132,7 +137,8 @@ footer{margin-top:28px;font-size:13px;color:var(--mute)}
 <label>Seed <input type="number" id="seed" min="1" step="1" value="1"></label>
 <label><span data-de="Tempo">Speed</span> <input type="range" id="tempo" min="1" max="6" value="1"></label>
 </div>
-<p class="hint" data-de="Sinne: Futter und sein Gefälle, wie viele andere in der Nähe sind und wie verwandt, wo der nächste Fremde steht, eigene Energie. Entscheidungen: Drehen, Tempo, Haften, Beißen, Teilen. Anziehung und Abstoßung hängen von der erblichen Artmarke ab. Wer von Verwandten umgeben ist, wird seltener gebissen.">Senses: food and its gradient, how many others are near and how related they are, where the nearest stranger is, own energy. Decisions: turn, speed, stick, bite, divide. Attraction and repulsion depend on the heritable species tag; an organism surrounded by kin is bitten less often.</p>
+<p class="hint" id="s-kin" data-de="Sinne: Futter und sein Gefälle, wie viele andere in der Nähe sind und wie verwandt, wo der nächste Fremde steht, eigene Energie. Entscheidungen: Drehen, Tempo, Haften, Beißen, Teilen. Anziehung und Abstoßung hängen von der erblichen Artmarke ab. Wer von Verwandten umgeben ist, wird seltener gebissen.">Senses: food and its gradient, how many others are near and how related they are, where the nearest stranger is, own energy. Decisions: turn, speed, stick, bite, divide. Attraction and repulsion depend on the heritable species tag; an organism surrounded by kin is bitten less often.</p>
+<p class="hint" id="s-day" hidden data-de="Sinne: Futter und sein Gefälle, wie viele andere in der Nähe sind und wie verwandt, wo der Nächste steht, eigene Energie, wer stärker ist, Tag oder Nacht. Entscheidungen: Drehen, Tempo, Haften, Beißen, Teilen. Anziehung und Abstoßung hängen von der erblichen Artmarke ab. Verwandtschaft schützt hier nicht.">Senses: food and its gradient, how many others are near and how related they are, where the nearest one is, own energy, who is stronger, day or night. Decisions: turn, speed, stick, bite, divide. Attraction and repulsion depend on the heritable species tag. Kinship gives no protection here.</p>
 </div>
 </div>
 
@@ -147,19 +153,20 @@ footer{margin-top:28px;font-size:13px;color:var(--mute)}
 <script>
 /*SIMSRC*/
 function GLUE(scope, A) {
-  let W = null, pos = null, col = null, fld = null;
+  let W = null, pos = null, col = null, fld = null, planted = false;
   const HC = [[48,66,104],[70,190,255],[90,235,170],[200,240,90],[255,205,70],[255,140,60],[255,85,95],[255,110,215],[255,240,250]];
   scope.onmessage = e => {
     const m = e.data;
-    if (m.cmd === 'init') { W = new A.World(m.opts); send(m.color, []); return; }
+    if (m.cmd === 'init') { W = new A.World(m.opts); planted = false; send(m.color, []); return; }
+    if (m.cmd === 'plant' && W) { W.plant(0.02); planted = true; return; }
     if (m.cmd === 'frame' && W) { for (let i = 0; i < m.ticks && W.n > 0; i++) W.step(); send(m.color, m.bufs || []); }
     if (m.cmd === 'pick' && W) {
       const G = W.c.G; let best = 9, bi = -1;
       for (let j = 0; j < W.n; j++) { let dx = Math.abs(W.x[j] - m.x), dy = Math.abs(W.y[j] - m.y); if (dx > G / 2) dx = G - dx; if (dy > G / 2) dy = G - dy; const d2 = dx * dx + dy * dy; if (d2 < best) { best = d2; bi = j; } }
       if (bi < 0) { scope.postMessage({ cmd: 'pick', found: false }); return; }
       W.think(bi);
-      const NI = A.NI, NO = A.NO, L = 3 + NO * (NI + 1) + W.h[bi] * (NI + 1 + NO);
-      scope.postMessage({ cmd: 'pick', found: true, h: W.h[bi], E: W.E[bi], age: W.age[bi], lin: W.lin[bi], tag: W.tag[bi], g: Array.from(W.g.subarray(bi * A.GLEN, bi * A.GLEN + L)), inp: Array.from(W.inp), out: Array.from(W.out) });
+      const L = 3 + W.ND + W.h[bi] * W.NH;
+      scope.postMessage({ cmd: 'pick', found: true, h: W.h[bi], E: W.E[bi], age: W.age[bi], lin: W.lin[bi], tag: W.tag[bi], planted: W.mark[bi] > 0, g: Array.from(W.g.subarray(bi * W.GLEN, bi * W.GLEN + L)), inp: Array.from(W.inp), out: Array.from(W.out) });
     }
   };
   function send(color, bufs) {
@@ -170,7 +177,7 @@ function GLUE(scope, A) {
     for (let j = 0; j < n; j++) {
       pos[2 * j] = W.x[j]; pos[2 * j + 1] = W.y[j];
       let r, g, b;
-      if (color === 'gehirn') { const c = HC[W.h[j] > 8 ? 8 : W.h[j]]; r = c[0]; g = c[1]; b = c[2]; }
+      if (color === 'gehirn') { const c = planted ? (W.mark[j] ? [220,249,128] : HC[0]) : HC[W.h[j] > 8 ? 8 : W.h[j]]; r = c[0]; g = c[1]; b = c[2]; }
       else {
         const hue = color === 'linie' ? (W.lin[j] * 0.6180339887) % 1 : W.tag[j], s = color === 'linie' ? 0.62 : 0.78;
         const i6 = Math.floor(hue * 6), f = hue * 6 - i6, p = 1 - s, q = 1 - f * s, t = 1 - (1 - f) * s;
@@ -181,7 +188,7 @@ function GLUE(scope, A) {
     }
     const F = W.F; for (let i = 0; i < G * G; i++) { const v = Math.sqrt(F[i] / 0.6) * 255; fld[i] = v > 255 ? 255 : v; }
     const fl = new Float32Array(W.flash); W.flash.length = 0;
-    const stats = { t: W.t, n, H: W.meanH(), hist: W.hHist(), kills: W.kills, G };
+    const stats = { t: W.t, n, H: W.meanH(), hist: W.hHist(), kills: W.kills, G, sun: W.dn ? W.sun : 0, carriers: planted ? W.carriers() : -1 };
     scope.postMessage({ cmd: 'frame', n, pos, col, fld, fl, stats }, [pos.buffer, col.buffer, fld.buffer, fl.buffer]);
   }
 }
@@ -198,16 +205,24 @@ const HINT = {
   mode: {
     allein: ['The others are invisible and untouchable. They share only the food. This is the comparison.', 'Die anderen sind unsichtbar und unberührbar. Nur das Futter teilen sie sich. Das ist der Vergleich.'],
     beruehren: ['Organisms sense each other, attract and repel. Nobody can bite.', 'Organismen spüren einander, ziehen einander an und stoßen sich ab. Beißen kann niemand.'],
-    fressen: ['As with touch, and they can bite strangers and take their energy.', 'Wie Berühren, dazu können sie Fremde beißen und deren Energie nehmen.']
+    fressen: ['As with touch, and they can bite strangers and take their energy.', 'Wie Berühren, dazu können sie Fremde beißen und deren Energie nehmen.'],
+    tagnacht: ['Everybody can bite everybody. By day the stronger one gets the bite, at night the weaker one, whoever attacks. Strength is stored energy.', 'Jeder kann jeden beißen. Am Tag bekommt der Stärkere den Bissen, nachts der Schwächere, egal wer angreift. Stärke ist gespeicherte Energie.']
   },
   color: {
     art: ['Colour is the heritable species tag. Similar colour means related.', 'Farbe ist die erbliche Artmarke. Ähnliche Farbe heißt verwandt.'],
     gehirn: ['Dark blue means no neuron, light blue one, green two, yellow four, red six, white eight or more.', 'Dunkelblau heißt kein Neuron, Hellblau eins, Grün zwei, Gelb vier, Rot sechs, Weiß acht und mehr.'],
-    linie: ['Colour is the founding lineage.', 'Farbe ist die Gründerlinie.']
+    linie: ['Colour is the founding lineage.', 'Farbe ist die Gründerlinie.'],
+    planted: ['Light green carries the planted neuron or descends from a carrier, dark blue does not.', 'Hellgrün trägt das eingepflanzte Neuron oder stammt von einem Träger ab, Dunkelblau nicht.']
   }
 };
 const hintText = (k, v) => HINT[k][v][LANG === 'de' ? 1 : 0];
-function hints() { $('#h-mode').textContent = hintText('mode', st.mode); $('#h-color').textContent = hintText('color', st.color); }
+let carriers = -1;
+function hints() { $('#h-mode').textContent = hintText('mode', st.mode); $('#h-color').textContent = hintText('color', st.color === 'gehirn' && carriers >= 0 ? 'planted' : st.color); plantRow(); }
+function plantRow() {
+  const dn = st.mode === 'tagnacht'; $('#plant').hidden = !dn; $('#s-day').hidden = !dn; $('#s-kin').hidden = dn; $('#b-plant').disabled = carriers >= 0;
+  $('#h-plant').textContent = carriers < 0 ? T('It fires at night when its owner is the weaker one, and then bites. Wait until the nights are quiet, about 1,500 ticks, then plant.', 'Es feuert nachts, wenn sein Träger der Schwächere ist, und beißt dann. Warte, bis die Nächte still sind, etwa 1.500 Ticks, und pflanze dann.')
+    : T(fmt(carriers, 1) + '% of the organisms carry it or descend from a carrier.', fmt(carriers, 1) + '\u00a0% der Organismen tragen es oder stammen von einem Träger ab.');
+}
 const HC = ['rgb(48,66,104)','rgb(70,190,255)','rgb(90,235,170)','rgb(200,240,90)','rgb(255,205,70)','rgb(255,140,60)','rgb(255,85,95)','rgb(255,110,215)','rgb(255,240,250)'];
 const fmt = (v, d = 0) => v.toLocaleString(LANG === 'de' ? 'de-DE' : 'en-GB', { minimumFractionDigits: d, maximumFractionDigits: d });
 
@@ -235,9 +250,9 @@ function makeGL(canvas) {
     vec3 c = vc.rgb * (body * mix(1.0, shade, sharp) + halo) + vec3(spec * body);
     o = vec4(c * gain * (0.45 + 0.55 * vc.a), 1.0); }`);
   const pComp = prog(VQ, `#version 300 es
-  precision highp float; in vec2 uv; uniform sampler2D tr; uniform sampler2D fd; uniform vec2 C; uniform float Z; uniform float G; out vec4 o;
+  precision highp float; in vec2 uv; uniform sampler2D tr; uniform sampler2D fd; uniform vec2 C; uniform float Z; uniform float G; uniform float sun; out vec4 o;
   void main(){ vec3 t = texture(tr, uv).rgb; vec2 w = C + vec2(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0) * (0.5 * G) / Z; float f = texture(fd, w / G).r;
-    vec3 c = vec3(0.012, 0.018, 0.02) + f * f * vec3(0.04, 0.13, 0.10) + t;
+    vec3 c = vec3(0.012, 0.018, 0.02) + sun * vec3(0.12, 0.112, 0.085) + f * f * vec3(0.04, 0.13, 0.10) + t;
     c = 1.0 - exp(-c * 1.5); o = vec4(c, 1.0); }`);
   const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
   const bp = gl.createBuffer(), bc = gl.createBuffer();
@@ -264,13 +279,13 @@ function makeGL(canvas) {
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, ttex, 0);
     gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
-  let flashCol = new Uint8Array(0), lastG = 160;
+  let flashCol = new Uint8Array(0), lastG = 160, sun = 0;
   const view = { cx: 80, cy: 80, z: 1 };
   return {
     kind: 'webgl', view,
     draw(d) {
       size();
-      const G = d.stats.G, px = W / G; lastG = G;
+      const G = d.stats.G, px = W / G; lastG = G; sun += ((d.stats.sun > 0 ? 1 : 0) - sun) * 0.12;
       gl.bindTexture(gl.TEXTURE_2D, ftex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, G, G, 0, gl.RED, gl.UNSIGNED_BYTE, d.fld.subarray(0, G * G));
       gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, W, H); gl.enable(gl.BLEND);
@@ -288,7 +303,8 @@ function makeGL(canvas) {
         const fn = d.fl.length / 2;
         if (fn) {
           if (flashCol.length < fn * 4) { flashCol = new Uint8Array(fn * 8); flashCol.fill(255); }
-          gl.uniform1f(gl.getUniformLocation(pPts, 'size'), px * 1.3); gl.uniform1f(gl.getUniformLocation(pPts, 'gain'), 0.32); gl.uniform1f(gl.getUniformLocation(pPts, 'sharp'), 0);
+          const many = d.stats.sun ? Math.min(1, 60 / fn) : 1;   // by day hundreds bite in every tick
+          gl.uniform1f(gl.getUniformLocation(pPts, 'size'), px * (many < 1 ? 0.8 : 1.3)); gl.uniform1f(gl.getUniformLocation(pPts, 'gain'), 0.32 * Math.max(0.2, many)); gl.uniform1f(gl.getUniformLocation(pPts, 'sharp'), 0);
           gl.bindVertexArray(fvao);
           gl.bindBuffer(gl.ARRAY_BUFFER, bf); gl.bufferData(gl.ARRAY_BUFFER, d.fl, gl.STREAM_DRAW);
           gl.bindBuffer(gl.ARRAY_BUFFER, bfc); gl.bufferData(gl.ARRAY_BUFFER, flashCol.subarray(0, fn * 4), gl.STREAM_DRAW);
@@ -301,7 +317,7 @@ function makeGL(canvas) {
       if (!ttex) return; size();
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.disable(gl.BLEND);
       gl.useProgram(pComp); gl.bindVertexArray(null);
-      gl.uniform2f(gl.getUniformLocation(pComp, 'C'), view.cx, view.cy); gl.uniform1f(gl.getUniformLocation(pComp, 'Z'), view.z); gl.uniform1f(gl.getUniformLocation(pComp, 'G'), lastG);
+      gl.uniform2f(gl.getUniformLocation(pComp, 'C'), view.cx, view.cy); gl.uniform1f(gl.getUniformLocation(pComp, 'Z'), view.z); gl.uniform1f(gl.getUniformLocation(pComp, 'G'), lastG); gl.uniform1f(gl.getUniformLocation(pComp, 'sun'), sun);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, ttex); gl.uniform1i(gl.getUniformLocation(pComp, 'tr'), 0);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, ftex); gl.uniform1i(gl.getUniformLocation(pComp, 'fd'), 1);
       gl.drawArrays(gl.TRIANGLES, 0, 3); gl.activeTexture(gl.TEXTURE0);
@@ -311,7 +327,7 @@ function makeGL(canvas) {
 }
 function make2D(canvas) {
   const ctx = canvas.getContext('2d'); if (!ctx) return null;
-  let off = null, offc = null, img = null;
+  let off = null, offc = null, img = null, sun = 0;
   return {
     kind: '2d', view: null,
     redraw() {},
@@ -320,7 +336,8 @@ function make2D(canvas) {
       if (canvas.width !== w) { canvas.width = w; canvas.height = w; }
       const G = d.stats.G, px = w / G;
       if (!off) { off = document.createElement('canvas'); off.width = G; off.height = G; offc = off.getContext('2d'); img = offc.createImageData(G, G); }
-      for (let i = 0; i < G * G; i++) { const f = d.fld[i] / 255, o = 4 * i; img.data[o] = 3 + f * f * 10; img.data[o + 1] = 5 + f * f * 33; img.data[o + 2] = 5 + f * f * 26; img.data[o + 3] = 255; }
+      sun += ((d.stats.sun > 0 ? 1 : 0) - sun) * 0.12;
+      for (let i = 0; i < G * G; i++) { const f = d.fld[i] / 255, o = 4 * i; img.data[o] = 3 + sun * 40 + f * f * 10; img.data[o + 1] = 5 + sun * 37 + f * f * 33; img.data[o + 2] = 5 + sun * 28 + f * f * 26; img.data[o + 3] = 255; }
       offc.putImageData(img, 0, 0);
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = fresh ? 0.22 : 1; ctx.imageSmoothingEnabled = true; ctx.drawImage(off, 0, 0, w, w); ctx.globalAlpha = 1;
       if (!fresh) return;
@@ -368,7 +385,7 @@ let fps = 0, fpsN = 0, fpsT = performance.now(), tps = 0, tpsT0 = performance.no
 function hud(s) {
   const now = performance.now();
   if (now - tpsT0 > 1000) { tps = Math.max(0, (s.t - tpsK0) * 1000 / (now - tpsT0)); tpsT0 = now; tpsK0 = s.t; }
-  $('#hud').textContent = `zoom ${fmt(V ? V.z : 1, 1)}× · pop ${fmt(s.n)} · ${fmt(tps)} ${T('ticks/s', 'Ticks/s')} · ${fmt(fps)} fps`;
+  $('#hud').textContent = `zoom ${fmt(V ? V.z : 1, 1)}× · pop ${fmt(s.n)} · ${fmt(tps)} ${T('ticks/s', 'Ticks/s')} · ${fmt(fps)} fps${s.sun ? ' · ' + (s.sun > 0 ? T('day', 'Tag') : T('night', 'Nacht')) : ''}`;
 }
 
 // simulation: a worker from this page's own code, or the main thread if workers are refused
@@ -395,13 +412,13 @@ port.on = e => {
   spare = [d.pos.buffer, d.col.buffer, d.fld.buffer];
   const s = d.stats;
   if (!hist.length || s.t - hist[hist.length - 1].t >= 20 || s.t < hist[hist.length - 1].t) { if (hist.length && s.t < hist[hist.length - 1].t) hist = []; hist.push({ t: s.t, H: s.H, n: s.n }); if (hist.length > 700) hist.splice(0, hist.length - 700); }
-  if (++frames % 4 === 0 || !st.run) { figures(s); chart(); hud(s); }
+  if (++frames % 4 === 0 || !st.run) { figures(s); chart(); hud(s); const c = s.carriers < 0 ? -1 : 100 * s.carriers / Math.max(1, s.n); if (c !== carriers) { const first = carriers < 0 || c < 0; carriers = c; if (first) hints(); else plantRow(); } }
   $('#dead').style.display = s.n === 0 ? 'block' : 'none';
 };
 let frames = 0;
 function request(ticks) { if (pending) return; pending = true; const b = spare; spare = []; port.send({ cmd: 'frame', ticks, color: st.color, bufs: b }, b); }
 function start() {
-  hist = []; pending = true; R.clear();
+  hist = []; pending = true; carriers = -1; R.clear();
   picked = null; $('#netbox').style.display = 'none'; $('#insp-t').textContent = INSP0();
   port.send({ cmd: 'init', opts: { mode: st.mode, seed: st.seed }, color: st.color });
   hints();
@@ -412,7 +429,7 @@ function figures(s) {
   const mx = Math.max(1, ...s.hist);
   $('#hist').innerHTML = s.hist.map((v, i) => `<i style="height:${(100 * v / mx).toFixed(1)}%;background:${HC[Math.min(8, i)]}" title="${i === 1 ? T('1 neuron', '1 Neuron') : T(i + ' neurons', i + ' Neuronen')}: ${fmt(v)}"></i>`).join('');
 }
-const INL = [['Food', 'Futter'], ['Gradient ahead', 'Gefälle vorn'], ['Gradient sideways', 'Gefälle seitlich'], ['Neighbours', 'Nachbarn'], ['Kin', 'Verwandte'], ['Stranger sideways', 'Fremder seitlich'], ['Stranger near', 'Fremder nah'], ['Energy', 'Energie']];
+const INL = [['Food', 'Futter'], ['Gradient ahead', 'Gefälle vorn'], ['Gradient sideways', 'Gefälle seitlich'], ['Neighbours', 'Nachbarn'], ['Kin', 'Verwandte'], ['Stranger sideways', 'Fremder seitlich'], ['Stranger near', 'Fremder nah'], ['Energy', 'Energie'], ['Stronger', 'Stärker'], ['Day', 'Tag']];
 const OUTL = [['Turn', 'Drehen'], ['Speed', 'Tempo'], ['Stick', 'Haften'], ['Bite', 'Beißen'], ['Divide', 'Teilen']];
 const lab = pair => pair[LANG === 'de' ? 1 : 0];
 const INSP0 = () => T('Click an organism in the world to see its brain: senses on the left, hidden neurons in the middle, decisions on the right.', 'Klicke auf einen Organismus in der Welt, um sein Gehirn zu sehen: Sinne links, verborgene Neuronen in der Mitte, Entscheidungen rechts.');
@@ -420,9 +437,9 @@ function drawNet() {
   const box = $('#netbox'), s = $('#net');
   if (!picked) { box.style.display = 'none'; $('#insp-t').textContent = T('Nobody there. Click right on an organism.', 'An der Stelle ist niemand. Klicke direkt auf einen Organismus.'); return; }
   box.style.display = 'block';
-  const p = picked, NI = 8, NO = 5, h = p.h;
+  const p = picked, NI = p.inp.length, NO = 5, h = p.h;
   const size = h === 0 ? T('No hidden neuron, a pure reflex', 'Kein verborgenes Neuron, reiner Reflex') : h === 1 ? T('One hidden neuron', 'Ein verborgenes Neuron') : T(h + ' hidden neurons', h + ' verborgene Neuronen');
-  $('#insp-t').textContent = `${size} · ${T('energy', 'Energie')} ${fmt(p.E, 2)} · ${T(fmt(p.age) + ' ticks old', fmt(p.age) + ' Ticks alt')} · ${T('lineage', 'Linie')} ${p.lin}`;
+  $('#insp-t').textContent = `${size} · ${T('energy', 'Energie')} ${fmt(p.E, 2)} · ${T(fmt(p.age) + ' ticks old', fmt(p.age) + ' Ticks alt')} · ${T('lineage', 'Linie')} ${p.lin}${p.planted ? ' · ' + T('carries the planted neuron or descends from a carrier', 'trägt das eingepflanzte Neuron oder stammt von einem Träger ab') : ''}`;
   const w = box.clientWidth, H = box.clientHeight; if (!w) return;
   const xl = Math.min(118, w * 0.3), xr = w - Math.min(70, w * 0.2), xm = (xl + xr) / 2;
   const yIn = i => 12 + (H - 24) * i / (NI - 1), yOut = q => 30 + (H - 60) * q / (NO - 1), yH = k => h === 1 ? H / 2 : 20 + (H - 40) * k / Math.max(1, h - 1);
@@ -464,6 +481,11 @@ const runBtn = $('#b-run');
 const setRun = r => { st.run = r; runBtn.textContent = r ? 'Pause' : T('Resume', 'Weiter'); };
 runBtn.addEventListener('click', () => setRun(!st.run));
 $('#b-new').addEventListener('click', () => { const v = parseInt($('#seed').value, 10); st.seed = v > 0 ? v : 1; $('#seed').value = st.seed; start(); });
+$('#b-plant').addEventListener('click', () => {
+  port.send({ cmd: 'plant' }); st.color = 'gehirn'; setPressed($('#seg-color'), 'gehirn');
+  if (!st.run && !pending) request(0);
+});
+for (const a of document.querySelectorAll('a[data-world]')) a.addEventListener('click', () => { st.mode = a.dataset.world; setPressed($('.seg[data-key=mode]'), st.mode); start(); });
 $('#seed').addEventListener('change', () => $('#b-new').click());
 $('#tempo').addEventListener('input', e => { st.tempo = +e.target.value; });
 const ro = new ResizeObserver(() => { chart(); drawResults(); if (picked) drawNet(); }); ro.observe($('#chart').parentElement);
@@ -494,7 +516,22 @@ function drawResults() {
   for (let t = 0; t <= T; t += step) o += `<text x="${X(t)}" y="${h - 8}" text-anchor="${t === 0 ? 'start' : t === T ? 'end' : 'middle'}">${fmt(t)}</text>`;
   s.innerHTML = o;
 }
-if (RES && $('#rsvg')) { const ro2 = new ResizeObserver(drawResults); ro2.observe($('#rsvg').parentElement); }
+// the share of carriers in the five days after planting; the nights are darker
+function drawNight() {
+  const s = $('#nsvg'), D = RES && RES.night; if (!s || !D) return;
+  const box = s.parentElement, w = box.clientWidth, h = box.clientHeight; if (!w) return;
+  const m = { l: 48, r: 14, t: 14, b: 26 }, X = t => m.l + (w - m.l - m.r) * t / 1000, Y = v => h - m.b - (h - m.t - m.b) * v / 100;
+  const line = (a, c, sw, op) => `<polyline fill="none" stroke="${c}" stroke-width="${sw}" opacity="${op}" stroke-linejoin="round" points="${a.map((v, i) => X(D.t[i]).toFixed(1) + ',' + Y(v).toFixed(1)).join(' ')}"/>`;
+  let o = '';
+  for (let t = 100; t < 1000; t += 200) o += `<rect x="${X(t).toFixed(1)}" y="${m.t}" width="${(X(100) - X(0)).toFixed(1)}" height="${h - m.t - m.b}" fill="#0d100c"/>`;
+  for (let v = 0; v <= 100; v += 25) o += `<line x1="${m.l}" x2="${w - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#21302c"/><text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end">${v}${LANG === 'de' ? '\u00a0' : ''}%</text>`;
+  for (const k of ['idle', 'always', 'ready', 'lie']) o += line(D[k], '#8f9a86', 1.6, 1);
+  for (const a of D.runs) o += line(a, '#dcf980', 1, .4);
+  o += line(D.plant, '#dcf980', 2.6, 1);
+  for (let d = 0; d < 5; d++) o += `<text x="${X(200 * d + 100)}" y="${h - 8}" text-anchor="middle">${w < 420 ? d + 1 : T('Day ', 'Tag ') + (d + 1)}</text>`;
+  s.innerHTML = o;
+}
+for (const [id, draw] of [['#rsvg', drawResults], ['#nsvg', drawNight]]) if (RES && $(id)) new ResizeObserver(draw).observe($(id).parentElement);
 
 // languages, as in the colony and the film: English in the markup, German beside it
 const staticText = Array.from(document.querySelectorAll('[data-de]'), node => ({ node, en: node.textContent, de: node.dataset.de }));
@@ -517,7 +554,7 @@ function applyLang(next) {
   hints(); setRun(st.run);
   if (picked) drawNet(); else $('#insp-t').textContent = INSP0();
   if (last) { figures(last.stats); hud(last.stats); }
-  chart(); drawResults();
+  chart(); drawResults(); drawNight();
 }
 document.querySelector('.languages').addEventListener('click', e => {
   const a = e.target.closest('a'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
@@ -528,6 +565,8 @@ document.querySelector('.languages').addEventListener('click', e => {
 window.addEventListener('popstate', () => applyLang(new URL(location.href).searchParams.get('lang')));
 const seed0 = parseInt(new URL(location.href).searchParams.get('seed'), 10);
 if (seed0 > 0) { st.seed = seed0; $('#seed').value = seed0; }
+const world0 = new URL(location.href).searchParams.get('world');
+if (Object.hasOwn(HINT.mode, world0)) { st.mode = world0; setPressed(document.querySelector('.seg[data-key=mode]'), world0); }
 applyLang(LANG);
 start();
 setRun(st.run);
