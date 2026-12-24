@@ -1,12 +1,17 @@
 // Drift control: 64 neutral traits ride on the family tree of a measured run. -> one JSON line.
 // Each neutral trait mutates by the rule of the real brain size (5 % of births, one step up or down, clipped to 0..12),
 // but costs nothing and does nothing. A separate random stream keeps the world identical to the measured run.
-// Usage: node brains/control.js <allein|beruehren|fressen> <seed> <ticks>
+// Usage: node brains/control.js <allein|beruehren|fressen> <seed> <ticks> [energy per neuron and tick, default 0.0004]
 // The control behind the page: for s in 1 2 3 4; do for m in allein beruehren fressen; do node brains/control.js $m $s 6000; done; done > brains/control.jsonl
+// The cost test behind the page (free neurons, then the usual cost for the seeds that control.jsonl lacks; seeds 1 to 8 over 6000 ticks, 9 to 32 over 2000):
+//   { for s in $(seq 1 8); do node brains/control.js fressen $s 6000 0; done; for s in 5 6 7 8; do node brains/control.js fressen $s 6000; done
+//     for s in $(seq 9 32); do node brains/control.js fressen $s 2000 0; done; for s in $(seq 9 32); do node brains/control.js fressen $s 2000; done; } > brains/cost.jsonl
+// python3 brains/build.py computes the tests from it and prints them.
 const path = require('path');
 const { World } = require(path.join(__dirname, 'src', 'sim.js'));
-const [mode, seedS, TS] = process.argv.slice(2); const seed = +seedS, T = +TS, K = 64, P = 0.05, HMAX = 12;
-const w = new World({ mode, seed });
+const [mode, seedS, TS, costS] = process.argv.slice(2); const seed = +seedS, T = +TS, K = 64, P = 0.05, HMAX = 12;
+const cost = costS === undefined ? {} : { neuron: +costS };
+const w = new World({ mode, seed, ...cost });
 let a = (seed * 977 + 12345) >>> 0;
 const r = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const CAP = 700000, Gh = new Uint8Array(CAP * K), depth = new Uint16Array(CAP), founder = new Int32Array(CAP);
@@ -29,4 +34,4 @@ function snap() {
 }
 const tr = [];
 for (let t = 1; t <= T; t++) { w.step(); if (t % 1000 === 0 || t === T) tr.push(snap()); }
-console.log(JSON.stringify({ mode, seed, T, births: w.births, K, last: tr[tr.length - 1], tr }));
+console.log(JSON.stringify({ mode, seed, ...cost, T, births: w.births, K, last: tr[tr.length - 1], tr }));
