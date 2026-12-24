@@ -127,8 +127,8 @@ def text(lang):
                f"(5th to 95th percentile), and in the twelfth below all {K}. Alone and with eating it stays below the neutral expectation on average, "
                f"with eating in all {w} runs in the lowest fifth. That fits a neuron that costs energy. Only with touch can it not be told apart from the neutral trait."),
         'p3b': (f"A further test with eating points the same way: {len(free)} seeds over {n(CT, 0)} ticks in which neurons cost nothing. "
-                f"On average {n(free_mean, 0)} of the {K} neutral traits then lie below brain size, against {n(paid_mean, 0)} at the usual cost; pure chance would give {K // 2} "
-                f"(permutation test, {P(pval, 3)}). So the cost probably does hold brains down, but that is not settled: the sample was enlarged twice after a look at the results, "
+                f"On average {n(free_mean, 0)} of the {K} neutral traits then lie below brain size, against {n(paid_mean, 0)} at the usual cost "
+                f"(permutation test, {P(pval, 3)}); pure chance would give {K // 2}. So the cost probably does hold brains down, but that is not settled: the sample was enlarged twice after a look at the results, "
                 f"and the last {LAST} seeds alone do not show it ({P(plast, 2)}). Over the full {n(T, 0)} ticks there are only {word(len(free_full))} seeds, too few to decide; "
                 f"at the usual cost {word(low_full)} of those {word(len(paid_full))} runs end in the lowest fifth. Even a free brain shows no advantage."),
         'p4': (f"The runs are also less independent than they look. Of the 5,000 founding lineages, {f('allein')} survive to the end alone, {f('beruehren')} with touch "
@@ -155,8 +155,8 @@ def text(lang):
                f"beim Fressen in allen {w} Läufen im untersten Fünftel. Das passt zu einem Neuron, das Energie kostet. "
                f"Nur beim Berühren lässt sie sich vom neutralen Merkmal nicht unterscheiden."),
         'p3b': (f"Ein weiterer Test beim Fressen weist in dieselbe Richtung: {len(free)} Seeds über {n(CT, 0)} Ticks, in denen Neuronen nichts kosten. "
-                f"Im Mittel liegen dann {n(free_mean, 0)} der {K} neutralen Merkmale unter der Gehirngröße, bei den üblichen Kosten {n(paid_mean, 0)}; reiner Zufall ergäbe {K // 2} "
-                f"(Permutationstest, {P(pval, 3)}). Wahrscheinlich halten die Kosten das Gehirn also klein, gesichert ist das nicht: Die Stichprobe wurde zweimal nach einem Blick auf die Ergebnisse vergrößert, "
+                f"Im Mittel liegen dann {n(free_mean, 0)} der {K} neutralen Merkmale unter der Gehirngröße, bei den üblichen Kosten {n(paid_mean, 0)} "
+                f"(Permutationstest, {P(pval, 3)}); reiner Zufall ergäbe {K // 2}. Wahrscheinlich halten die Kosten das Gehirn also klein, gesichert ist das nicht: Die Stichprobe wurde zweimal nach einem Blick auf die Ergebnisse vergrößert, "
                 f"und die letzten {LAST} Seeds allein zeigen es nicht ({P(plast, 2)}). Über die vollen {n(T, 0)} Ticks gibt es nur {word(len(free_full))} Seeds, zu wenige für eine Entscheidung; "
                 f"bei den üblichen Kosten enden {word(low_full)} dieser {word(len(paid_full))} Läufe im untersten Fünftel. Auch ein kostenloses Gehirn zeigt keinen Vorteil."),
         'p4': (f"Die Läufe sind außerdem weniger unabhängig, als sie aussehen. Von den 5.000 Gründerlinien sind am Ende allein {f('allein')} übrig, beim Berühren {f('beruehren')} "
