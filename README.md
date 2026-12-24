@@ -51,7 +51,7 @@ To build the downloadable ZIP, run `./native/build-app.sh`. The bundled app is a
 
 A smaller sibling of the colony asks one question: does a brain pay when the world is made of others? Every organism inherits the size of its network, from a pure reflex up to twelve hidden neurons, and every neuron costs energy. All founders start as reflexes. Three worlds can be chosen. Alone, the others share only the food. With touch, organisms sense, attract and repel each other. With eating, they can also bite strangers and take their energy. Click an organism to see its network.
 
-The page reports the measured outcome. After 6,000 ticks brains are larger in both worlds with others than alone, in all four seeds. A drift control shows that chance is enough to explain it: neutral traits that ride on the same family trees, cost nothing and do nothing grow as much or more, because the family trees are deeper where organisms meet. No world shows a sign that a brain pays.
+The page reports the measured outcome. After 6,000 ticks brains are larger in both worlds with others than alone, in all four seeds. A drift control shows that chance is enough to explain it: neutral traits that ride on the same family trees, cost nothing and do nothing grow too, because the family trees are deeper where organisms meet. In eleven of the twelve runs brain size lies within the range of these traits (5th to 95th percentile), in the twelfth below all of them. No world shows a sign that a brain pays.
 
 The variant lives in `brains/`. Its simulation core, `brains/src/sim.js`, runs in the page and in Node. `brains/runs.jsonl` holds the twelve runs behind the page, `brains/control.jsonl` their drift control. To rebuild the page, check it, and repeat a run or its control:
 
