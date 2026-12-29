@@ -49,11 +49,13 @@ To build the downloadable ZIP, run `./native/build-app.sh`. The bundled app is a
 
 [Open the variant](https://frnkptrln.github.io/feldwesen/brains/) · [Deutsch](https://frnkptrln.github.io/feldwesen/brains/?lang=de)
 
-A smaller sibling of the colony asks one question: does a brain pay when the world is made of others? Every organism inherits the size of its network, from a pure reflex up to twelve hidden neurons, and every neuron costs energy. All founders start as reflexes. Three worlds can be chosen. Alone, the others share only the food. With touch, organisms sense, attract and repel each other. With eating, they can also bite strangers and take their energy. Click an organism to see its network.
+A smaller sibling of the colony asks one question: does a brain pay when the world is made of others? Every organism inherits the size of its network, from a pure reflex up to twelve hidden neurons, and every neuron costs energy. All founders start as reflexes. Four worlds can be chosen. Alone, the others share only the food. With touch, organisms sense, attract and repel each other. With eating, they can also bite strangers and take their energy. With day and night, everybody can bite everybody: by day the stronger one gets the bite, at night the weaker one. Click an organism to see its network.
 
-The page reports the measured outcome. After 6,000 ticks brains are larger in both worlds with others than alone, in all four seeds. A drift control shows that chance is enough to explain it: neutral traits that ride on the same family trees, cost nothing and do nothing grow too, because the family trees are deeper where organisms meet. In eleven of the twelve runs brain size lies within the range of these traits (5th to 95th percentile), in the twelfth below all of them. No world shows a sign that a brain pays.
+The page reports the measured outcome. After 6,000 ticks brains are larger with touch and with eating than alone, in all four seeds. A drift control shows that chance is enough to explain it: neutral traits that ride on the same family trees, cost nothing and do nothing grow too, because the family trees are deeper where organisms meet. In eleven of the twelve runs brain size lies within the range of these traits (5th to 95th percentile), in the twelfth below all of them. None of these three worlds shows a sign that a brain pays.
 
-The variant lives in `brains/`. Its simulation core, `brains/src/sim.js`, runs in the page and in Node. `brains/runs.jsonl` holds the twelve runs behind the page, `brains/control.jsonl` their drift control and `brains/cost.jsonl` the test with free neurons. To rebuild the page, check it, and repeat a run, its control or a run with free neurons:
+In the fourth world a brain would pay: a single planted neuron that hunts at night spreads from one organism in fifty to 68% of the population within five days, and only where a weaker neighbour is food by day and a danger at night. Evolution does not find that neuron, not in two runs over 60,000 ticks either. So brains that do not grow are no proof that they would not pay.
+
+The variant lives in `brains/`. Its simulation core, `brains/src/sim.js`, runs in the page and in Node. `brains/runs.jsonl` holds the twelve runs behind the page, `brains/control.jsonl` their drift control, `brains/cost.jsonl` the test with free neurons and `brains/night.jsonl` the runs with day and night. To rebuild the page, check it, and repeat a run, its control, a run with free neurons or one with day and night:
 
 ```sh
 python3 brains/build.py
@@ -61,6 +63,7 @@ node tests/brains.cjs
 node brains/measure.js beruehren 1 6000
 node brains/control.js beruehren 1 6000
 node brains/control.js fressen 1 6000 0
+node brains/night.js night 1 6000
 ```
 
 ## Publishing

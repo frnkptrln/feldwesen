@@ -1,11 +1,11 @@
 // A-Life v1 core: brains of heritable size in a world made of the others. No DOM; runs in a worker, a page or Node.
 (function (root) {
   'use strict';
-  const NI = 8, NO = 5, HMAX = 12;
+  const NO = 5, HMAX = 12;
   const NA = 3;                    // affinity genes: c0, c1, s1
-  const ND = NO * (NI + 1);        // reflex: per output NI weights and a bias
-  const NH = NI + 1 + NO;          // per hidden neuron: NI in-weights, bias, NO out-weights
-  const GLEN = NA + ND + HMAX * NH;
+  // Senses, reflex and genome: NI = 8 senses, two more in the world with day and night (see World).
+  // ND = NO * (NI + 1)            reflex: per output NI weights and a bias
+  // NH = NI + 1 + NO              per hidden neuron: NI in-weights, bias, NO out-weights
   const TAU = 6.283185307179586;
   const KIN = Math.cos(TAU * 0.1), NONKIN = Math.cos(TAU * 0.15);
 
@@ -29,6 +29,10 @@
     bite: 0.6, eff: 0.7, attackCost: 0.01, rBite: 1.4,
     Erep: 2.4, birth: 0.15, E0: 1.0, mutK: 1.5, mutS: 0.3, pStruct: 0.05, tagS: 0.012,
     kF: 6.0, kFg: 10.0,
+    // mode 'tagnacht': everybody is an opponent. By day the stronger (more energy) takes the bite from the weaker,
+    // at night the weaker from the stronger, whoever attacks. Two more senses: strength against the nearest other, day or night.
+    // For the controls: night false = the stronger always wins; sense 'ready' = one more sense, strength times day; 'lie' = the strength of another pair
+    day: 200, kS: 4, Emax: 4, night: true, sense: 'true',
     mode: 'fressen', h0max: 0, seed: 1
   };
 
@@ -36,12 +40,16 @@
     const c = Object.assign({}, DEF, opt || {});
     this.c = c;
     const G = c.G, N = G * G, M = c.NMAX;
-    this.rand = rng32((c.seed * 2654435761 + 7919) >>> 0);
+    this.dn = c.mode === 'tagnacht'; this.sun = 1;
+    const NI = this.NI = 8 + (this.dn ? (c.sense === 'ready' ? 3 : 2) : 0), ND = this.ND = NO * (NI + 1), NH = this.NH = NI + 1 + NO;
+    const GLEN = this.GLEN = NA + ND + HMAX * NH;
+    this.reseed(c.seed * 2654435761 + 7919);
     this.F = new Float32Array(N); this.tmp = new Float32Array(N);
     const f64 = () => new Float64Array(M);
     this.x = f64(); this.y = f64(); this.vx = f64(); this.vy = f64(); this.th = f64(); this.E = f64(); this.age = f64();
     this.tag = f64(); this.ct = f64(); this.st = f64();
     this.h = new Uint8Array(M); this.lin = new Int32Array(M); this.rep = new Uint8Array(M);
+    this.mark = new Uint8Array(M);   // 1 = carries a planted neuron, 2 = hidden neurons cut; inherited, no effect on the other worlds
     this.stick = new Float32Array(M);
     this.g = new Float32Array(M * GLEN);
     // per-tick sensing
@@ -52,7 +60,7 @@
     this.cnt = new Int32Array(this.nc * this.nc + 1); this.fill = new Int32Array(this.nc * this.nc);
     this.cellOf = new Int32Array(M); this.cellIdx = new Int32Array(M);
     this.inp = new Float64Array(NI); this.acc = new Float64Array(NO); this.out = new Float64Array(NO);
-    this.n = 0; this.t = 0; this.births = 0; this.deaths = 0; this.kills = 0; this.blocked = 0;
+    this.n = 0; this.t = 0; this.births = 0; this.deaths = 0; this.kills = 0; this.lost = 0; this.blocked = 0;
     this.flash = []; // x,y pairs of successful bites since last take
     this.sx = []; this.sy = []; this.sa = [];
     for (let i = 0; i < c.src; i++) { this.sx.push(this.rand() * G); this.sy.push(this.rand() * G); this.sa.push(this.rand() * TAU); }
@@ -67,19 +75,20 @@
     }
   }
   const P = World.prototype;
+  P.reseed = function (s) { this.rand = rng32(s >>> 0); };
   P.gauss = function () { const u = this.rand() || 1e-12, v = this.rand(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * v); };
   P.setTag = function (j, t) { t -= Math.floor(t); this.tag[j] = t; this.ct[j] = Math.cos(TAU * t); this.st[j] = Math.sin(TAU * t); };
   P.spawn = function (x, y, E, lin, tag, h) {
     const G = this.c.G, j = this.n++;
     this.x[j] = ((x % G) + G) % G; this.y[j] = ((y % G) + G) % G; this.vx[j] = 0; this.vy[j] = 0;
     this.th[j] = this.rand() * TAU; this.E[j] = E; this.age[j] = 0; this.lin[j] = lin; this.rep[j] = 0;
-    this.h[j] = h; this.stick[j] = 0.5; this.setTag(j, tag);
+    this.h[j] = h; this.stick[j] = 0.5; this.mark[j] = 0; this.setTag(j, tag);
     return j;
   };
   P.kill = function (j) {
-    const l = --this.n;
+    const l = --this.n, GLEN = this.GLEN;
     if (j === l) return;
-    const a = ['x', 'y', 'vx', 'vy', 'th', 'E', 'age', 'tag', 'ct', 'st', 'h', 'lin', 'rep', 'stick'];
+    const a = ['x', 'y', 'vx', 'vy', 'th', 'E', 'age', 'tag', 'ct', 'st', 'h', 'lin', 'rep', 'stick', 'mark'];
     for (let q = 0; q < a.length; q++) { const A = this[a[q]]; A[j] = A[l]; }
     this.g.copyWithin(j * GLEN, l * GLEN, (l + 1) * GLEN);
   };
@@ -127,8 +136,8 @@
   // forces from the others and what an organism perceives of them
   P.social = function () {
     const c = this.c, G = c.G, half = G / 2, nc = this.nc, Rn = c.Rn, Rn2 = Rn * Rn, r0 = c.r0, n = this.n;
-    const x = this.x, y = this.y, ct = this.ct, st = this.st, g = this.g, cnt = this.cnt, idx = this.cellIdx;
-    const span = Rn - r0;
+    const x = this.x, y = this.y, ct = this.ct, st = this.st, g = this.g, cnt = this.cnt, idx = this.cellIdx, GLEN = this.GLEN;
+    const span = Rn - r0, foe = this.dn ? 2 : NONKIN;
     for (let i = 0; i < n; i++) {
       const xi = x[i], yi = y[i], ci = ct[i], si = st[i], o = i * GLEN;
       const a0 = g[o], a1 = g[o + 1], a2 = g[o + 2], sk = this.stick[i];
@@ -155,7 +164,7 @@
               F = c.kAtt * aff * sk * (1 - Math.abs(2 * d - Rn - r0) / span);
             }
             fx += F * ddx / d; fy += F * ddy / d;
-            if (cd < NONKIN && d2 < best) { best = d2; bj = j; bdx = ddx; bdy = ddy; }
+            if (cd < foe && d2 < best) { best = d2; bj = j; bdx = ddx; bdy = ddy; }
           }
         }
       }
@@ -164,7 +173,7 @@
     }
   };
   P.think = function (i) {
-    const c = this.c, inp = this.inp, acc = this.acc, out = this.out, g = this.g;
+    const c = this.c, inp = this.inp, acc = this.acc, out = this.out, g = this.g, NI = this.NI;
     const x = this.x[i], y = this.y[i], th = this.th[i], cs = Math.cos(th), sn = Math.sin(th), d = 2;
     inp[0] = Math.tanh(this.at(x, y) * c.kF);
     inp[1] = Math.tanh((this.at(x + cs * d, y + sn * d) - this.at(x - cs * d, y - sn * d)) * c.kFg);
@@ -174,9 +183,16 @@
     if (this.tg[i] >= 0) { const dd = this.td[i] || 1e-6; inp[5] = (-sn * this.tdx[i] + cs * this.tdy[i]) / dd; inp[6] = 1 - dd / c.Rn; }
     else { inp[5] = 0; inp[6] = 0; }
     inp[7] = 2 * Math.tanh(this.E[i] / c.Erep) - 1;
-    let o = i * GLEN + NA;
+    if (this.dn) {
+      let a = i;
+      if (c.sense === 'lie' && this.tg[i] >= 0) { let tries = 0; do a = Math.floor(this.rand() * this.n); while (this.tg[a] < 0 && ++tries < 50); }
+      inp[8] = this.tg[a] >= 0 ? Math.tanh(c.kS * (this.E[a] - this.E[this.tg[a]])) : 0;
+      inp[9] = this.sun;
+      if (c.sense === 'ready') inp[10] = inp[8] * this.sun;
+    }
+    let o = i * this.GLEN + NA;
     for (let q = 0; q < NO; q++) { let a = 0; for (let k = 0; k < NI; k++) a += g[o++] * inp[k]; acc[q] = a + g[o++]; }
-    const hN = this.h[i];
+    const hN = this.mark[i] & 2 ? 0 : this.h[i];
     for (let k = 0; k < hN; k++) {
       let a = 0; for (let m = 0; m < NI; m++) a += g[o++] * inp[m];
       const hv = Math.tanh(a + g[o++]);
@@ -185,7 +201,8 @@
     for (let q = 0; q < NO; q++) out[q] = Math.tanh(acc[q]);
   };
   P.step = function () {
-    const c = this.c, G = c.G, F = this.F, out = this.out, social = c.mode !== 'allein', eat = c.mode === 'fressen';
+    const c = this.c, G = c.G, F = this.F, out = this.out, social = c.mode !== 'allein', dn = this.dn, eat = c.mode === 'fressen' || dn;
+    if (dn) this.sun = this.t % c.day < c.day / 2 ? 1 : -1;
     this.inject(); this.diffuse();
     if (social) { this.grid(); this.social(); }
     else { this.fx.fill(0, 0, this.n); this.fy.fill(0, 0, this.n); this.nb.fill(0, 0, this.n); this.kin.fill(0, 0, this.n); this.tg.fill(-1, 0, this.n); }
@@ -205,7 +222,13 @@
       if (eat && out[3] > 0) {
         e -= c.attackCost;
         const v = this.tg[i];
-        if (v >= 0 && this.td[i] < c.rBite && this.E[v] > 0) {
+        if (dn) {
+          if (v >= 0 && this.td[i] < c.rBite && this.E[v] > 0) {
+            if (e >= this.E[v] === (this.sun > 0 || !c.night)) { const b = Math.min(c.bite, this.E[v]); this.E[v] -= b; e += b * c.eff; this.kills++; }
+            else { const b = Math.max(0, Math.min(c.bite, e)); e -= b; this.E[v] = Math.min(c.Emax, this.E[v] + b * c.eff); this.lost++; }
+            if (this.flash.length < 4000) this.flash.push(this.x[v], this.y[v]);
+          }
+        } else if (v >= 0 && this.td[i] < c.rBite && this.E[v] > 0) {
           const guard = this.nb[v] * Math.max(0, this.kin[v]);
           if (this.rand() < 1 / (1 + 0.5 * guard)) {
             const b = Math.min(c.bite, this.E[v]); this.E[v] -= b; e += b * c.eff; this.kills++;
@@ -213,11 +236,12 @@
           }
         }
       }
+      if (dn && e > c.Emax) e = c.Emax;
       this.x[i] = x; this.y[i] = y; this.vx[i] = vx; this.vy[i] = vy; this.th[i] = th; this.E[i] = e; this.age[i] += 1;
       this.rep[i] = out[4] > 0 ? 1 : 0;
     }
     // births
-    const n0 = this.n;
+    const n0 = this.n, GLEN = this.GLEN, ND = this.ND, NH = this.NH;
     for (let j = 0; j < n0; j++) {
       if (!this.rep[j] || this.E[j] <= c.Erep) continue;
       if (this.n >= c.NMAX) { this.blocked++; continue; }
@@ -225,7 +249,7 @@
       let h = this.h[j];
       if (this.rand() < c.pStruct) h = Math.max(0, Math.min(HMAX, h + (this.rand() < 0.5 ? -1 : 1)));
       const k = this.spawn(this.x[j] + this.gauss() * 0.4, this.y[j] + this.gauss() * 0.4, half, this.lin[j], this.tag[j] + this.gauss() * c.tagS, h);
-      this.vx[k] = this.vx[j]; this.vy[k] = this.vy[j];
+      this.vx[k] = this.vx[j]; this.vy[k] = this.vy[j]; this.mark[k] = this.mark[j];
       const src = j * GLEN, dst = k * GLEN;
       this.g.copyWithin(dst, src, src + GLEN);
       if (h > this.h[j]) { const b = dst + NA + ND + (h - 1) * NH; for (let q = 0; q < NH; q++) this.g[b + q] = this.gauss() * 0.1; }
@@ -236,6 +260,22 @@
     for (let j = this.n - 1; j >= 0; j--) if (this.E[j] <= 0) { this.kill(j); this.deaths++; }
     this.t++;
   };
+  // Plant one neuron in a share of the organisms: with it the weaker one also hunts at night. idle: the same neuron without its outgoing weight
+  P.plant = function (share, idle) {
+    const r = rng32((this.c.seed * 7001 + 99991) >>> 0), NI = this.NI, g = this.g;
+    for (let j = 0; j < this.n; j++) {
+      if (r() >= share) continue;
+      if (this.h[j] === HMAX) this.h[j]--;
+      const o = j * this.GLEN + NA, b = o + this.ND + this.h[j]++ * this.NH;
+      g.fill(0, b, b + this.NH); this.mark[j] = 1;
+      if (idle) continue;
+      g[b + 8] = -3; g[b + 9] = -3; g[b + NI] = -4;           // fires when weaker and at night
+      g[b + NI + 1 + 3] = 4; g[o + 3 * (NI + 1) + NI] += 4;   // then bite; the bias evens out its resting value
+    }
+  };
+  // Cut the hidden neurons of a share of the organisms: they cost as before but reach no decision
+  P.cut = function (share) { const r = rng32((this.c.seed * 7001 + 99991) >>> 0); for (let j = 0; j < this.n; j++) if (r() < share) this.mark[j] = 2; };
+  P.carriers = function () { let k = 0; for (let j = 0; j < this.n; j++) if (this.mark[j]) k++; return k; };
   P.meanH = function () { let s = 0; for (let j = 0; j < this.n; j++) s += this.h[j]; return this.n ? s / this.n : 0; };
   P.hHist = function () { const r = new Array(HMAX + 1).fill(0); for (let j = 0; j < this.n; j++) r[this.h[j]]++; return r; };
   P.lineages = function () {
@@ -243,6 +283,6 @@
     for (let j = 0; j < this.n; j++) { const l = this.lin[j]; if (!m[l]) { m[l] = 1; k++; } }
     return k;
   };
-  const api = { World, DEF, NI, NO, HMAX, GLEN };
+  const api = { World, DEF, NO, HMAX };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.ALife1 = api;
 })(typeof self !== 'undefined' ? self : this);
